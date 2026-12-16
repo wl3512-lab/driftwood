@@ -4,7 +4,7 @@
 import { h, focusFirst, announce } from "./dom.js";
 import { blockText } from "./block-type.js";
 import { transferExercise } from "./transfer.js";
-import { stewDinner } from "./stew-dinner.js";
+import { stewDinner, SERVE } from "./stew-dinner.js";
 import { sfx, voice } from "../audio/index.js";
 
 const CAUGHT = "✓";
@@ -118,8 +118,12 @@ export function renderEnding(root, { progress, map, levels, onBack, name = "frie
         h("button", { class: "btn btn--crt", onclick: onBack }, "← Back to the garden"))));
   focusFirst(root);
   // Sound: Rowan gives his verdict, then the rating bowls fill one by one.
+  // He speaks once the meal is served (the reveal, ui/stew-dinner.js SERVE).
   const bowls = Number(garden.dataset.bowls) || 0;
-  const verdict = voice("rowan", garden.querySelector(".stew__say")?.textContent || "");
-  const heard = Array.from({ length: 5 }, (_, i) => sfx(i < bowls ? "bowl" : "bowl-empty", { delay: 1.4 + i * 0.28, i }));
-  return () => { verdict.stop(); heard.forEach((x) => x.stop()); };
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const wait = calm ? 0 : SERVE.line;
+  let verdict = null;
+  const speak = setTimeout(() => { verdict = voice("rowan", garden.querySelector(".stew__say")?.textContent || ""); }, wait * 1000);
+  const heard = Array.from({ length: 5 }, (_, i) => sfx(i < bowls ? "bowl" : "bowl-empty", { delay: wait + 1.4 + i * 0.28, i }));
+  return () => { clearTimeout(speak); verdict?.stop(); heard.forEach((x) => x.stop()); };
 }

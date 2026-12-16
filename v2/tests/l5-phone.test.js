@@ -151,3 +151,26 @@ test("level-5 phone: the lines on the put-down phone are sad, short and in voice
   }
   assert.ok(stayReplies.length >= 2);
 });
+
+// Lucy 2026-12-15: the gate sits in the garden's bottom-left corner, where you
+// shut it at the end; the close chore still points at it.
+import L5gate from "../levels/level-5.js";
+test("Level 5's gate is in the bottom-left corner, and the close chore targets it", () => {
+  const gate = L5gate.props.find((p) => p.id === "gate");
+  assert.ok(gate.x <= 12 && gate.y >= 80, `gate at ${gate.x}, ${gate.y}`);
+  const closes = L5gate.steps.flatMap((s) => [...(s.goodActions || []), ...(s.variants || []).flatMap((v) => v.goodActions || [])]).filter((a) => a.kind === "close");
+  assert.ok(closes.length > 0);
+  for (const c of closes) assert.equal(c.target.prop, "gate");
+});
+
+// Once the phone is face down, Bugs' phone card leaves the screen for good.
+test("putting the phone down tells the level view the phone is away", async () => {
+  const { default: phoneDown } = await import("../actions/phone-down.js");
+  const seen = [];
+  const prev = globalThis.document;
+  globalThis.document = { dispatchEvent: (e) => seen.push(e.type) };
+  try {
+    phoneDown.land({ a: {}, tg: {}, last: true, stamp: () => {}, artNode: () => null });
+  } finally { globalThis.document = prev; }
+  assert.deepEqual(seen, ["dw:phone-away"]);
+});

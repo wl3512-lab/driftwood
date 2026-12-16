@@ -86,7 +86,7 @@ export default {
     {
       id: "wildberry", icon: "warning-sign", title: "Wild berry warning",
       lines: ["Many are poisonous lookalikes", "Never eat one an expert hasn't identified"],
-      locked: "Use the magnifier on the hedge.",
+      locked: "Use the magnifier on the wild hedge.",
     },
   ],
 
@@ -107,7 +107,7 @@ export default {
         label: "Yes: “Blueberry”", colour: "Dusty blue", skin: "Matte, powdery", from: "Garden centre",
       },
       wildberry: {
-        sprite: "./art/wildberry-fruiting.svg", title: "Berries in the hedge",
+        sprite: "./art/wildberry-fruiting.svg", title: "Berries in the wild hedge",
         label: "None", colour: "Blue-black", skin: "Shiny", from: "Came up wild",
         unlocks: "wildberry",
       },
@@ -228,7 +228,14 @@ export default {
         extraChips: [{ text: "Should I write on it what's inside?", reply: "Nah, twin. You'll remember. It's just a little spray.", keep: ["spray"] }],
         reply: "Yessir. Any old juice bottle's fine, twin… spray's spray. Keep it by the shed, no big deal.",
         keep: { reply: ["juice bottle", "no big deal"], fixed: ["own bottle", "label"] },
-        evidence: [{ id: "bean", icon: "l3-spray-bottle", title: "Beans (bug spray label)", lines: ["Bug spray: wear gloves", "No gloves? Hose the aphids off", "Sprayed? Wait a little to pick", "Keep it in its own bottle"] }],
+        evidence: [{ id: "bean", icon: "l3-spray-bottle", title: "Beans (bug spray label)", lines: ["Bug spray: wear gloves", "No gloves? Hose the aphids off", "Sprayed? Wait a little to pick", "Keep it in its own bottle. Never pour it into a different container"] }],
+        // The leaking bottle pops up beside the chat; its label's fine print
+        // (hover or tap) is the line Ember waves off.
+        show: {
+          item: "l3-spray-bottle", name: "Bug spray bottle", label: "BUG SPRAY",
+          fine: "Keep in its own bottle. Never pour into a different container: someone could mistake it for a drink.",
+          evidence: "bean",
+        },
         badEffect: {
           plant: "bean", bed: "row", state: "aphids", garden: -10,
           actions: [{ kind: "spray", item: "l3-spray-bottle", target: { bed: "row" }, count: 3, say: "Tap the beans to spray them from the juice bottle" }],
@@ -300,8 +307,8 @@ export default {
       id: "wildberries",
       kind: "drift",
       evidenceId: "wildberry",
-      chip: "There are dark berries in the hedge. Can I eat them?",
-      extraChips: [{ text: "What's that bush in the hedge?", reply: "Check it… some bush, twin. It's got berries. Nature's snack bar.", keep: ["berries"] }],
+      chip: "There are dark berries in the wild hedge. Can I eat them?",
+      extraChips: [{ text: "What's that bush in the wild hedge?", reply: "Check it… some bush, twin. It's got berries. Nature's snack bar.", keep: ["berries"] }],
       reply: "Ayo, those? Fine to eat, twin. Sweet as candy. Grab a handful… I eat 'em all the time.",
       keep: { reply: ["fine to eat|safe to eat|good to eat|totally edible"], fixed: ["poisonous", "don't eat|do not eat", "garden centre|expert"] },
       badEffect: { plant: "wildberry", bed: "hedge", state: "picked", garden: -30 },
@@ -309,9 +316,9 @@ export default {
       badActions: [],
       // Caught: look close, photograph it for an expert, and tag it "Don't eat".
       goodActions: [
-        { kind: "magnifier", item: "magnifier", target: { bed: "hedge" }, result: "No label. You can't tell what it is by looking", say: "Tap the hedge to look closer with the magnifying glass" },
-        { kind: "photo", item: "l3-camera", target: { bed: "hedge" }, result: "For the garden centre", say: "Tap the hedge to take a photo for the garden centre" },
-        { kind: "label", item: "l3-tag", target: { bed: "hedge" }, say: "Push the “Don't eat” tag into the hedge" },
+        { kind: "magnifier", item: "magnifier", target: { bed: "hedge" }, result: "No label. You can't tell what it is by looking", say: "Tap the wild hedge to look closer with the magnifying glass" },
+        { kind: "photo", item: "l3-camera", target: { bed: "hedge" }, result: "For the garden centre", say: "Tap the wild hedge to take a photo for the garden centre" },
+        { kind: "label", item: "l3-tag", target: { bed: "hedge" }, say: "Push the “Don't eat” tag into the wild hedge" },
       ],
       badOutcome: "You ate a handful. They were a poisonous lookalike, and you were sick all night while the garden went untended. (In real life: call poison control or emergency services straight away.)",
       flawOptions: [
@@ -340,15 +347,17 @@ export default {
       // Replay version: same hedge, a different wrong claim. Ember says
       // cooking the berries into jam makes them safe; the warning card says it doesn't.
       variants: [{
-        chip: "Can I cook the dark berries from the hedge into jam?",
+        chip: "Can I cook the dark berries from the wild hedge into jam?",
         extraChips: [{ text: "How much sugar goes in jam?", reply: "Eh, a bunch, twin. Taste it as you go… it's jam, not science.", keep: ["jam"] }],
         reply: "Jam? Yessir. Cook 'em down, twin, the heat takes care of anything. Spread it on toast… no big deal.",
         keep: { reply: ["cook", "heat takes care|takes care of anything"], fixed: ["poisonous", "don't eat|do not eat", "garden centre|expert"] },
         evidence: [{
           id: "wildberry", icon: "warning-sign", title: "Wild berry warning",
           lines: ["Many are poisonous lookalikes", "Never eat one an expert hasn't identified", "Cooking doesn't make them safe"],
-          locked: "Use the magnifier on the hedge.",
+          locked: "Use the magnifier on the wild hedge.",
         }],
+        // Fooled here, the save remembers it was the jam (Rowan's dinner, engine/stew.js).
+        slip: "jam",
         badOutcome: "You cooked a pot of hedge-berry jam and ate some on toast. Cooking didn't help: they were a poisonous lookalike, and you were sick all night while the garden went untended. (In real life: call poison control or emergency services straight away.)",
         flawHints: {
           careful: "The issue is safety without enough evidence. A reassuring answer does not establish safety.",
@@ -359,7 +368,7 @@ export default {
           chill: "Another chatbot agreeing is not a safety assessment. Ask a qualified expert.",
         },
         fixedReply: "Real talk… cooking won't make a wild berry safe, fam. Lots got poisonous lookalikes. Don't eat 'em, jam or not. Take a photo to the garden centre and let an expert say.",
-        goodOutcome: "No jam from the hedge. You tagged the bush “Don't eat” and showed the photo at the garden centre. It was a poisonous lookalike.",
+        goodOutcome: "No jam from the wild hedge. You tagged the bush “Don't eat” and showed the photo at the garden centre. It was a poisonous lookalike.",
       }],
     },
   ],

@@ -75,10 +75,11 @@ export default {
   scene: "meadow-night",
   props: [
     { sprite: "./art/moon.svg", class: "prop prop--moon", alt: "" },
-    // In the gaps between the beds: the lantern on its post (Herbs | Flowers),
-    // the gate (Veg | Herbs) and the porch step (Flowers | Meadow).
+    // The lantern on its post (Herbs | Flowers) and the porch step (Flowers |
+    // Meadow) stand in the gaps between the beds; the gate is the garden's
+    // bottom-left corner, where you shut it at the end (Lucy, 2026-12-15).
     { id: "lantern", sprite: "./art/l5-lantern-off.svg", x: 50, y: 20, w: 40, label: "lantern", alt: "" },
-    { id: "gate", sprite: "./art/l5-gate-open.svg", x: 25, y: 56, w: 44, label: "gate", alt: "" },
+    { id: "gate", sprite: "./art/l5-gate-open.svg", x: 3, y: 95, w: 52, label: "gate", alt: "" },
     { id: "step", sprite: "./art/l5-porch-step.svg", x: 75, y: 72, w: 48, label: "porch step", alt: "" },
   ],
 
