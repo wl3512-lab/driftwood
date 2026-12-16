@@ -392,3 +392,7 @@
 @media (max-height: 340px) and (orientation: landscape) {
   .level--phone .phone__scroll .bubble__text { font-size: 12px; line-height: 1.25; }
 }
+
+/* The phone is face down on the porch step (actions/phone-down.js): Bugs'
+   phone card is gone for the rest of the level, the ending included. */
+.level--phone.is-phone-away .stall { display: none; }

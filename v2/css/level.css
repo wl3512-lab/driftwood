@@ -556,3 +556,36 @@
 @media (prefers-reduced-motion: reduce) { .chore-wait__bar > span { animation-timing-function: steps(4); } }
 
 .verify__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The item the current question is about (step.show, Level 3's leaking spray
+   bottle): it pops up in the scene; its label's fine print shows on hover,
+   focus or tap. */
+.showcase {
+  position: absolute; right: 3%; top: 24%; z-index: 6;
+  display: flex; align-items: flex-end; gap: 8px;
+  animation: showcase-pop 360ms cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.showcase[hidden] { display: none; }
+.showcase__item { width: 96px; height: 96px; image-rendering: pixelated; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .35)); }
+.showcase__label {
+  position: relative; display: grid; gap: 2px; max-width: 200px; min-height: 44px;
+  padding: 6px 10px; text-align: left; cursor: help;
+  background: #fbf5de; color: #3b2a1a; border: 3px solid #3b2a1a; box-shadow: 3px 3px 0 #3b2a1a;
+  font: inherit;
+}
+.showcase__big { font-family: "Fira Code", monospace; font-weight: 700; font-size: 15px; letter-spacing: .06em; }
+.showcase__tiny { font-size: 9px; opacity: .7; letter-spacing: .02em; }
+.showcase__fine {
+  display: none; margin-top: 4px; padding-top: 4px; border-top: 1px dashed #3b2a1a;
+  font-size: 12px; line-height: 1.35;
+}
+.showcase__label:hover .showcase__fine,
+.showcase__label:focus-visible .showcase__fine,
+.showcase__label.is-open .showcase__fine { display: block; }
+.showcase__label:hover .showcase__tiny,
+.showcase__label.is-open .showcase__tiny { display: none; }
+@keyframes showcase-pop { from { transform: translateY(24px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .showcase { animation: none; } }
+@media (max-width: 700px), (max-height: 500px) {
+  .showcase { top: 18%; } .showcase__item { width: 64px; height: 64px; } .showcase__label { max-width: 160px; }
+}

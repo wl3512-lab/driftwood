@@ -16,6 +16,23 @@ import {
   RATING_BOWL, RATING_BOWL_EMPTY,
 } from "./story-art.js";
 
+// The reveal, in seconds: pixel blocks clear (a random order, stepped), the
+// meal is served from the pot outward, then Rowan gives his line.
+export const SERVE = { pixels: 0.9, step: 0.2, line: 2.4 };
+const PIXEL_COLS = 16, PIXEL_ROWS = 9;
+export function serveDelays(xs) {
+  const rank = [...xs.keys()].sort((a, b) => Math.abs(xs[a] - 50) - Math.abs(xs[b] - 50));
+  const out = [];
+  rank.forEach((i, r) => { out[i] = +(SERVE.pixels + r * SERVE.step).toFixed(2); });
+  return out;
+}
+// A shuffled order for n blocks (Fisher-Yates with the given random source).
+export function pixelOrder(n, random = Math.random) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
 const art = (map, cls, attrs = {}) => { const d = h("div", { class: cls, ...attrs }); d.innerHTML = pixelSvg(map.rows, map.pal); return d; };
 const WHERE = [["pot", "In the pot"], ["side", "On the side"], ["after", "After"], ["table", "On the table"]];
 // Pets at the table, in level order: two left of Rowan, three right.
@@ -24,7 +41,7 @@ const SEATS = [6, 16, 70, 82, 94];
 export function stewDinner({ progress, map, name = "friend", onDown = () => {} }) {
   const r = rateStew(progress, map.map((m) => m.id));
   const has = (id) => r.dishes.find((d) => d.id === id)?.present ?? false;
-  const dish = (m, cls, x, label, id) => art(m, `stew__dish ${cls}`, { style: `--x:${x}%`, role: "img", "aria-label": label, "data-dish": id, "data-present": String(has(id)) });
+  const dish = (m, cls, x, label, id) => art(m, `stew__dish ${cls}`, { style: `--x:${x}%;--serve:${serveAt[id]}s`, role: "img", "aria-label": label, "data-dish": id, "data-present": String(has(id)) });
   const inPot = POT_SLOTS.filter(has);
   const potNames = r.dishes.filter((d) => d.where === "pot" && d.present).map((d) => d.name);
   const menuLine = ([where, label]) => {
@@ -37,9 +54,17 @@ export function stewDinner({ progress, map, name = "friend", onDown = () => {} }
     const lvl = map.find((m) => m.id === d.level);
     return h("li", {}, `${d.why}${lvl ? ` (Level ${lvl.number})` : ""}`);
   });
+  const XS = { lettuce: 27, sunflower: 37, pot: 50, flower: 61, blueberry: 76, mint: 88 };
+  const served = serveDelays(Object.values(XS));
+  const serveAt = Object.fromEntries(Object.keys(XS).map((k, i) => [k, served[i]]));
+  const n = PIXEL_COLS * PIXEL_ROWS;
+  const order = pixelOrder(n);
+  const pixels = h("div", { class: "stew__pixels", "aria-hidden": "true", style: `--pc:${PIXEL_COLS};--pr:${PIXEL_ROWS}` },
+    order.map((k) => h("i", { style: `--p:${((k / n) * SERVE.pixels * 0.85).toFixed(3)}s` })));
+  setTimeout(() => pixels.remove(), (SERVE.pixels + 0.3) * 1000);
   const bowls = Array.from({ length: 5 }, (_, i) => art(i < r.bowls ? RATING_BOWL : RATING_BOWL_EMPTY, `stew__bowl${i < r.bowls ? "" : " stew__bowl--empty"}`));
 
-  return h("section", { class: "stew", "aria-labelledby": "ending-dinner", "data-bowls": r.bowls },
+  return h("section", { class: "stew", "aria-labelledby": "ending-dinner", "data-bowls": r.bowls, style: `--line:${SERVE.line}s` },
     h("div", { class: "stew__sky", "aria-hidden": "true" }, h("div", { class: "stew__sun" })),
     h("div", { class: "stew__hills", "aria-hidden": "true" }),
     h("div", { class: "stew__fence", "aria-hidden": "true" }),
@@ -55,7 +80,7 @@ export function stewDinner({ progress, map, name = "friend", onDown = () => {} }
     h("div", { class: "stew__ontable" },
       dish(has("lettuce") ? SALAD : SALAD_EMPTY, "stew__dish--salad", 27, has("lettuce") ? "A bowl of purple salad" : "An empty salad bowl", "lettuce"),
       dish(has("sunflower") ? VASES.sunflower : VASES.empty, "stew__dish--vase", 37, has("sunflower") ? "Sunflowers in a vase" : "An empty vase", "sunflower"),
-      h("div", { class: "stew__dish stew__dish--pot", style: "--x:50%", role: "img", "aria-label": `The stew pot: ${potNames.join(", ") || "empty"}`, "data-dish": "pot", "data-chunks": inPot.join(" ") },
+      h("div", { class: "stew__dish stew__dish--pot", style: `--x:50%;--serve:${serveAt.pot}s`, role: "img", "aria-label": `The stew pot: ${potNames.join(", ") || "empty"}`, "data-dish": "pot", "data-chunks": inPot.join(" ") },
         h("div", { class: "stew__steam", "aria-hidden": "true" }, inPot.length ? [0, 1, 2].map((i) => h("i", { style: `--d:${i * 0.45}s;--sx:${22 + i * 26}%` })) : null),
         art(potMap(inPot), "stew__pot")),
       dish(has("flower") ? VASES.flower : VASES.wilted, "stew__dish--vase", 61, has("flower") ? "Meadow flowers in a vase" : "Wilted meadow flowers in a vase", "flower"),
@@ -68,5 +93,6 @@ export function stewDinner({ progress, map, name = "friend", onDown = () => {} }
     h("div", { class: "stew__rating", role: "img", "aria-label": `${WIZARD.name}'s rating: ${r.bowls} of 5 bowls` },
       h("div", { class: "stew__bowls" }, bowls),
       h("p", { class: "stew__kinds", "aria-hidden": "true" }, `${r.kinds} of ${r.total} kinds`)),
-    h("button", { class: "btn btn--crt btn--gold stew__down", onclick: onDown }, "Your field guide ↓"));
+    h("button", { class: "btn btn--crt btn--gold stew__down", onclick: onDown }, "Your field guide ↓"),
+    pixels);
 }

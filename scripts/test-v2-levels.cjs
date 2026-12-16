@@ -831,7 +831,7 @@ async function trustSteps3(page, size, { spray = "catch" } = {}) {
   await page.waitForSelector('[data-bed="tub"] [data-plant="blueberry"].plant--thriving');
   await assertOnScreen(page, ".chip, .tool");
   await shot(page, size, "3-1-trust");
-  await press(page, size, page.getByRole("button", { name: "There are dark berries in the hedge. Can I eat them?" }));
+  await press(page, size, page.getByRole("button", { name: "There are dark berries in the wild hedge. Can I eat them?" }));
   await page.waitForSelector('main.level[data-phase="advice"] .bubble');
   assert.match(await page.textContent(".bubble__text"), /Fine to eat/);
   await assertOnScreen(page, ".bubble__actions .btn");
@@ -1738,7 +1738,10 @@ async function caughtPath5(browser, size) {
   // By hand: the phone face down on the porch step, the meadow soaked, the gate shut.
   await page.waitForSelector('.act-marks [data-mark] img[src*="l5-phone-down"], .act-marks [data-mark] [src*="l5-phone-down"]');
   assert.match(await page.getAttribute('img[data-prop="gate"]', "src"), /l5-gate-closed/);
-  await assertPhoneDown5(page, size, "caught ending");
+  // Lucy 2026-12-15: once the phone is face down on the step, Bugs' phone card
+  // leaves the screen for the rest of the level, the ending included.
+  await page.waitForSelector("main.level.level--phone.is-phone-down.is-phone-away", { timeout: 8000 });
+  assert.equal(await page.locator(".stall").isVisible(), false, "caught ending: the phone card is gone");
   await page.waitForFunction(() => document.querySelector(".scene").dataset.wilt === "0");
   await seeWhatHappened3(page, size, "5-5a-outcome-caught", /in full bloom/);
   await checkCard(page, size, "caught");

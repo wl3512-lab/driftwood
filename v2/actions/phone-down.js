@@ -28,6 +28,9 @@ export default {
     ]));
   },
   land({ a, tg, last, stamp, artNode }) {
-    if (last) stamp(tg, artNode(a.fills?.to || "l5-phone-down", 40), { cls: "act-mark--stand" });
+    if (!last) return;
+    stamp(tg, artNode(a.fills?.to || "l5-phone-down", 40), { cls: "act-mark--stand" });
+    // The phone is face down: the level view takes Bugs' phone card off the screen.
+    globalThis.document?.dispatchEvent(new CustomEvent("dw:phone-away"));
   },
 };

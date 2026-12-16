@@ -25,6 +25,7 @@ import { runPlan } from "../actions/runner.js";
 import { art as actionArt, artUrl } from "../actions/sprites.js";
 import { words, plural } from "../actions/fx.js";
 import { packetFront } from "./almanac-view.js";
+import { showcaseFor } from "../mechanics/showcase.js";
 import { PLANTS } from "../levels/plants.js";
 import { cues as playCues, voice, setTension, sfx } from "../audio/index.js";
 import { decisionCues, driftOnScreen } from "../audio/cues.js";
@@ -120,6 +121,38 @@ export function mountLevel(root, level, { onDone, onExit, name = "friend", earli
     earlierRow,
     h("img", { class: "can", src: "./art/watering-can.svg", alt: "", width: 64, height: 64 }),
     h("div", { class: "scanlines", "aria-hidden": "true" }));
+  // The item the current question is about (step.show) pops up in the scene;
+  // hover, focus or tap its label to read the fine print.
+  const showcase = h("div", { class: "showcase", hidden: true });
+  scene.append(showcase);
+  let showcaseKey = null;
+  function syncShowcase() {
+    const sc = acting ? null : showcaseFor(level, state);
+    const key = sc ? `${state.stepIndex}|${sc.item}` : null;
+    if (key === showcaseKey) return;
+    showcaseKey = key;
+    showcase.hidden = !sc;
+    if (!sc) { showcase.replaceChildren(); return; }
+    const fineId = `fine-${level.id}-${state.stepIndex}`;
+    const read = () => {
+      label.classList.add("is-open");
+      if (sc.evidence) dispatch({ type: "check", id: sc.evidence });
+    };
+    const label = h("button", {
+      type: "button", class: "showcase__label", "aria-describedby": fineId, "aria-expanded": "false",
+      onmouseenter: read, onfocus: read,
+      // Tap (or click) pins it open; tap again to close.
+      onclick: () => { const open = label.getAttribute("aria-expanded") !== "true"; label.setAttribute("aria-expanded", String(open)); label.classList.toggle("is-open", open); if (open) read(); },
+      onmouseleave: () => { if (label.getAttribute("aria-expanded") !== "true") label.classList.remove("is-open"); },
+      onblur: () => { label.classList.remove("is-open"); label.setAttribute("aria-expanded", "false"); },
+    },
+    h("span", { class: "showcase__big" }, t(sc.label)),
+    h("span", { class: "showcase__tiny", "aria-hidden": "true" }, "small print · hover to read"),
+    h("span", { class: "showcase__fine", id: fineId, role: "note" }, t(sc.fine)));
+    showcase.replaceChildren(
+      h("img", { class: "showcase__item", src: `./art/${sc.item}.svg`, alt: t(sc.name || ""), width: 96, height: 96 }),
+      label);
+  }
   // The helper has its own stall beside the conversation, so it never stands
   // on the beds (players read a sprite on the soil as a plant). The sprite and
   // the talk column are siblings; only the talk column is re-rendered per step.
@@ -151,6 +184,9 @@ export function mountLevel(root, level, { onDone, onExit, name = "friend", earli
     }
   };
   const main = h("main", { class: phone ? "level level--phone" : "level", "data-level": level.id, "data-scene": level.scene || "yard" }, scene, dock);
+  // Phone put face down (actions/phone-down.js): Bugs' phone card leaves for good.
+  const phoneAway = () => main.classList.add("is-phone-away");
+  if (level.chatUi === "phone") document.addEventListener("dw:phone-away", phoneAway);
   // Landscape phones share a screen-wide HUD. Move the existing controls so
   // their state and listeners survive rotation, and restore their home on laptops.
   const phoneHud = h("div", { class: "level__hud" });
@@ -310,6 +346,7 @@ export function mountLevel(root, level, { onDone, onExit, name = "friend", earli
     mounted = false;
     setTension(0);
     document.removeEventListener("keydown", onKey);
+    document.removeEventListener("dw:phone-away", phoneAway);
     acting?.destroy();
     acting = null;
     pet.stop();
@@ -405,7 +442,7 @@ export function mountLevel(root, level, { onDone, onExit, name = "friend", earli
     acting = runPlan({
       plan, scene, names, itemFor, title: title && t(title), skippable, spots: level.spots || {},
       onDone: () => { acting = null; dispatch({ ...action, acted: true, ...(skipped ? { skipped: true } : {}) }); },
-      onCancel: cancellable ? () => { acting = null; focusKey = null; render(); } : null,
+      onCancel: cancellable ? () => { acting = null; focusKey = null; main.classList.remove("is-phone-away"); render(); } : null,
     });
     render();
     acting?.focus();
@@ -460,6 +497,7 @@ export function mountLevel(root, level, { onDone, onExit, name = "friend", earli
     // How much of a pressure step's cost has been paid (0..1); the scene's props read it.
     scene.style.setProperty("--pressure", String(pressureLevel(step, state)));
     syncPressure();
+    syncShowcase();
     if (phone) {
       // The garden behind the phone wilts the longer you chat; the phone is
       // down whenever your hands are busy, and after a caught ending.

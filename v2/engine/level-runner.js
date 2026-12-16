@@ -282,7 +282,7 @@ function accept(step, state, fx) {
 function afterDrift(level, state, effect, text) {
   const step = currentStep(level, state);
   state = { ...state, incidents: [...(state.incidents || []), {
-    stepId: step.id, fooled: state.drift === 1, text,
+    stepId: step.id, fooled: state.drift === 1, text, ...(step.slip ? { slip: step.slip } : {}),
     verified: state.drift !== 1 && Boolean(step.evidenceId && state.citations?.[step.id] === step.evidenceId),
   }] };
   const last = state.stepIndex + 1 >= level.steps.length;

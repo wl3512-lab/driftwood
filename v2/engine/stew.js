@@ -92,7 +92,19 @@ export function rateStew(progress, levelIds = Object.keys(LOST)) {
   // He loves variety most, then health.
   const score = total ? 0.6 * (kinds / total) + 0.4 * health : 0;
   const bowls = Math.max(1, Math.min(5, Math.round(score * 5)));
-  return { bowls, kinds, total, health, dishes, missing, line: verdict(bowls, kinds, missing) };
+  // Fooled into the hedge-berry jam (Level 3's replay): Rowan is sad about the
+  // poison, not just the missing blueberries.
+  const jam = (records["level-3"]?.slips || []).includes("jam") && missing.some((d) => d.id === "blueberry");
+  const line = jam ? jamVerdict(missing) : verdict(bowls, kinds, missing);
+  return { bowls, kinds, total, health, dishes, missing, line };
+}
+
+export function jamVerdict(missing) {
+  const others = missing.filter((d) => d.id !== "blueberry").map((d) => d.name);
+  const lead = "That hedge-berry jam was poisonous. It makes me sad.";
+  if (others.length === 0) return lead;
+  if (others.length === 1) return `${lead} No ${others[0]} either.`;
+  return `${lead} No ${others[0]}, and ${word(others.length - 1)} more.`;
 }
 
 // One short, dry line naming what made it good or what was missing.

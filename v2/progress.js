@@ -89,6 +89,9 @@ export function needsIntro(progress) {
 export function recordLevel(progress, level, state) {
   const prev = progress.levels[level.id];
   const crops = state?.beds ? mergeCrops(prev?.crops, cropsOf(level, state)) : prev?.crops;
+  // slips: tags of the drift versions that fooled you this play and weren't
+  // fixed by hand (Level 3's "jam"), for Rowan's dinner. The latest play's.
+  const slips = [...new Set((state?.incidents || []).filter((i) => i.slip && i.fooled && !i.recovered).map((i) => i.slip))];
   const levels = {
     ...progress.levels,
     [level.id]: {
@@ -97,6 +100,7 @@ export function recordLevel(progress, level, state) {
       caught: caughtOn(prev) || (state.lastFooled ?? state.fooled) === false,
       practice: Math.max(practiceFor(progress, level.id), typeof state.trainPts === "number" ? training(state) : (state.stars || 0) / 3),
       ...(crops ? { crops } : {}),
+      ...(slips.length ? { slips } : {}),
     },
   };
   const hasCard = progress.guide.some((c) => c.levelId === level.id);
