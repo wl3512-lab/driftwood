@@ -97,16 +97,12 @@ async function assertPhoneDown(page, size, why) {
   assert.equal(await page.locator(".phone__scroll").isVisible(), false, `${why}: the chat is hidden while the phone is down`);
 }
 const wilt = (page) => page.getAttribute(".scene", "data-wilt").then(Number);
-// Press and hold the ring until it fills (the finger test, the soak).
-async function holdRing(page, ms = 1600) {
+// The finger test: one tap on the bed.
+async function tapZone(page, size) {
   await actionIdle(page);
-  const ring = page.locator(".act__hold").first();
-  await ring.waitFor({ timeout: 5000 });
-  const b = await ring.boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(ms);
-  await page.mouse.up();
+  const z = page.locator(".act__zone").first();
+  await z.waitFor({ timeout: 5000 });
+  if (size.touch) await z.tap(); else await z.click();
   await page.waitForTimeout(150);
 }
 
@@ -235,8 +231,8 @@ async function run(browser, size) {
   else await page.keyboard.press("Escape");
   await page.waitForSelector("main.level .act");
   await assertPhoneDown(page, size, "soil test");
-  // Three holds: press, keep holding until the ring fills.
-  for (let i = 0; i < 3; i++) await holdRing(page);
+  // Three taps, one per bed.
+  for (let i = 0; i < 3; i++) await tapZone(page, size);
   await actionIdle(page);
   assert.match(await say(page), /Only the Flowers bed is dry/);
   assert.equal(await page.locator(".act-marks .act-mark--text").count(), 3);
@@ -285,7 +281,7 @@ async function run(browser, size) {
   await page.waitForSelector("main.level .act");
   assert.match(await say(page), /herb pots/);
   await assertPhoneDown(page, size, "herb-pots finger test");
-  await holdRing(page);
+  await tapZone(page, size);
   await page.waitForSelector("main.level .act", { state: "detached" });
   await page.waitForSelector('[data-bed="herbs"] [data-plant="basil"].plant--thriving', { timeout: 8000 });
 
@@ -316,19 +312,10 @@ async function run(browser, size) {
   await drag(page, size, 'img[data-prop="step"]');
   await page.waitForSelector('.act-marks img[src*="l5-phone-down"], .act-marks [data-mark] svg', { timeout: 5000 });
   assert.match(await say(page), /meadow at the roots/);
-  assert.equal(await page.locator("main.level .act").getAttribute("data-mode"), "tap-target", "soaking the meadow starts with a tap");
+  assert.equal(await page.locator("main.level .act").getAttribute("data-mode"), "tap-target", "one tap waters the meadow");
   await tapOn(page, '[data-bed="meadow"]', { touch: !!size.touch });
   await page.waitForTimeout(120);
   await shot(page, size, "6-meadow-pour");
-  await actionIdle(page);
-  // The soak: hold the ring until it fills.
-  const ring = page.locator(".act__hold").first();
-  await ring.waitFor({ timeout: 5000 });
-  const rb = await ring.boundingBox();
-  await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(1900);
-  await page.mouse.up();
   await actionIdle(page);
   assert.match(await say(page), /gate/);
   await drag(page, size, 'img[data-prop="gate"]');

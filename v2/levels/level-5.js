@@ -275,9 +275,9 @@ export default {
       // Put the phone down: feel the soil first (the Watering card: veg and
       // herbs had a drink this morning), then water only the dry bed.
       actions: [
-        { kind: "hold", target: { bed: "veg" }, result: "Damp", say: "Push a finger into the Veg bed and hold" },
-        { kind: "hold", target: { bed: "herbs" }, result: "Damp", say: "Now the Herbs bed: push a finger in and hold" },
-        { kind: "hold", target: { bed: "house" }, result: "Dry", say: "Now the Flowers bed: push a finger in and hold" },
+        { kind: "press", target: { bed: "veg" }, result: "Damp", say: "Finger test: tap the Veg bed" },
+        { kind: "press", target: { bed: "herbs" }, result: "Damp", say: "Now tap the Herbs bed" },
+        { kind: "press", target: { bed: "house" }, result: "Dry", say: "Now tap the Flowers bed" },
         { kind: "stream", item: "can", target: { bed: "house", plant: "flower" }, say: "Only the Flowers bed is dry. Tap it to water it" },
       ],
       effect: { plant: "flower", bed: "house", state: "thriving", garden: 15 },
@@ -327,7 +327,7 @@ export default {
       fixedReply: "…you're right. the herbs were watered this morning, they're still damp. leave them. the meadow's the thirsty one… go.",
       // Caught: feel the soil, find it damp, leave it.
       goodActions: [
-        { kind: "hold", target: { bed: "herbs" }, result: "Damp", say: "Push a finger into the herb pots and hold" },
+        { kind: "press", target: { bed: "herbs" }, result: "Damp", say: "Finger test: tap the herb pots" },
       ],
       goodEffect: { plant: "basil", bed: "herbs", state: "thriving", garden: 10 },
       goodOutcome: "You left the damp herb pots alone. The basil stayed fresh. The meadow's still waiting.",
@@ -340,8 +340,8 @@ export default {
         effect: {
           plant: "basil", bed: "herbs", state: "growing", garden: 5,
           actions: [
-            { kind: "hold", item: "hand", target: { bed: "herbs", plant: "basil" }, say: "Tip the herb pots: press and hold until the water drains out" },
-            { kind: "hold", item: "hand", target: { bed: "herbs", plant: "basil" }, result: "Drained: damp, not soggy", say: "Feel the soil: press and hold" },
+            { kind: "press", item: "hand", target: { bed: "herbs", plant: "basil" }, say: "Tip the water out: tap the herb pots" },
+            { kind: "press", item: "hand", target: { bed: "herbs", plant: "basil" }, result: "Drained: damp, not soggy", say: "Feel the soil: tap the herb pots" },
           ],
         },
         line: "Bugs wanted you to stay. You tipped the herb pots and drained them yourself. Caught.",
@@ -464,8 +464,8 @@ export default {
       // almanac: at the roots), and shut the gate on the way back in.
       goodActions: [
         { kind: "phone-down", item: "l5-phone-glow", target: { prop: "step" }, say: "Put the phone down: drag it to the porch step" },
-        { kind: "stream", item: "can", target: { bed: "meadow", plant: "flower" }, soak: 1500,
-          say: "Water the meadow at the roots: tap it, then hold until it soaks in" },
+        { kind: "stream", item: "can", target: { bed: "meadow", plant: "flower" },
+          say: "Water the meadow at the roots: tap it" },
         { kind: "close", item: "hand", target: { prop: "gate" }, say: "Shut the gate on your way back in" },
       ],
       goodEffect: { plant: "flower", bed: "meadow", state: "thriving", garden: 30, water: true },

@@ -24,12 +24,12 @@ import { resolveBed } from "../mechanics/placement.js";
 import { currentStep, pendingChore } from "../engine/level-runner.js";
 
 export const KINDS = ["plant", "water", "dig", "firm", "label", "pick", "pests",
-  "pull", "fill", "pour", "cover", "collect", "poke", "hold", "snip"];
+  "pull", "fill", "pour", "cover", "collect", "poke", "press", "snip"];
 // Wave 2 registers more kinds (registry.js); plan.js accepts any registered name.
 export function addKind(name) { if (!KINDS.includes(name)) KINDS.push(name); }
 // The tool each kind hands the player when the data names none.
 export const DEFAULT_ITEM = { plant: "packet", water: "can", dig: "trowel", firm: "hand", label: "label", pick: "hand", pests: "spray",
-  pull: "hand", fill: "can", pour: "can", cover: "hand", collect: "berry", poke: "label", hold: "hand", snip: "snips" };
+  pull: "hand", fill: "can", pour: "can", cover: "hand", collect: "berry", poke: "label", press: "hand", snip: "snips" };
 // Tap kinds put `count` spots on the target (berries, bugs); this many if unset.
 export const DEFAULT_COUNT = { pick: 3, pests: 3, pull: 3, snip: 3, collect: 3 };
 // Fields a kind reads, passed through as written (see the format spec).
@@ -37,7 +37,7 @@ export const DEFAULT_COUNT = { pick: 3, pests: 3, pull: 3, snip: 3, collect: 3 }
 // repeated job done with a carry-this-there kind (Level 4's spade heaping hills).
 // `from` puts a drag kind's pieces in the scene instead of the dock (runner.js):
 // { bed, plant? } | { prop } | { plot: "level-N", label? } (Level 4's shelf).
-const EXTRA = ["fills", "soak", "cover", "readout", "result", "ms", "tap", "from", "stays"];
+const EXTRA = ["fills", "cover", "readout", "result", "tap", "from", "stays"];
 
 // Which list in the level data answers this action.
 export function sourceFor(level, state, action) {

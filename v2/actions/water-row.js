@@ -1,7 +1,7 @@
 // Water-row (Level 4): tap the row and the can goes there; it tips, a pixel stream of
 // water pours from the spout to the soil, splashes, and a dark wet patch soaks
-// outward in steps. With `soak`, the player then holds until the ring fills.
-//   { kind: "water-row", item?: "can", target, soak?: 1200 }
+// outward in steps.
+//   { kind: "water-row", item?: "can", target }
 // The stream and drops reuse Level 3's liquid look (.l3-jet, .l3-drop in
 // v2/css/l3-spray.css, loaded here the way spray.js loads it), so water looks
 // the same in every level. Reduced motion: no travel, a short still stream.
@@ -28,7 +28,7 @@ export default {
   mode: "tap",
   tapTarget: true, // tap the target itself (runner.js): no dragging
   noun: () => "watering can",
-  say: (a, n) => `Tap the ${n.list(a.targets)} to water it${a.soak ? ", then hold it to soak the row" : ""}`,
+  say: (a, n) => `Tap the ${n.list(a.targets)} to water it`,
   done: (a, n, tg) => `The ${n.target(tg)} is soaked.`,
   async animate(layer, at, { reduced, face }) {
     const soil = at.y + Math.min(at.h * 0.18, 26);

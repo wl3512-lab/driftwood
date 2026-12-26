@@ -1,5 +1,5 @@
 // The action kinds, by name. A kind module is
-//   { kind, mode: "drag" | "tap" | "hold", noun(a, names), say(a, names), done(a, names, target),
+//   { kind, mode: "drag" | "tap", noun(a, names), say(a, names), done(a, names, target),
 //     spot?(a), animate(layer, at, { reduced, spot, face, el }) → Promise,
 //     land?({ a, tg, i, last, el, rect, stamp, swap, artNode, textNode }) }
 // A level adds a kind by writing one module and one register line here
@@ -18,7 +18,7 @@ import pour from "./pour.js";
 import cover from "./cover.js";
 import collect from "./collect.js";
 import poke from "./poke.js";
-import hold from "./hold.js";
+import press from "./press.js";
 import snip from "./snip.js";
 import { addKind } from "./plan.js";
 import { sfx } from "../audio/index.js";
@@ -41,7 +41,7 @@ function withSound(def) {
 
 const REGISTRY = new Map();
 export function register(def) {
-  if (!def?.kind || !["drag", "tap", "hold"].includes(def.mode) || typeof def.animate !== "function") throw new Error(`bad action kind: ${def?.kind}`);
+  if (!def?.kind || !["drag", "tap"].includes(def.mode) || typeof def.animate !== "function") throw new Error(`bad action kind: ${def?.kind}`);
   withSound(def);
   REGISTRY.set(def.kind, def);
   addKind(def.kind);
@@ -52,7 +52,7 @@ export const kinds = () => [...REGISTRY.keys()];
 
 [plant, water, dig, firm, label, pick, pests].forEach(register);
 // Shared by more than one level (wave 1.5).
-[pull, fill, pour, cover, collect, poke, hold, snip].forEach(register);
+[pull, fill, pour, cover, collect, poke, press, snip].forEach(register);
 // Level-owned kinds go below, one line each.
 import spray from "./spray.js"; register(spray);
 import release from "./release.js"; register(release);

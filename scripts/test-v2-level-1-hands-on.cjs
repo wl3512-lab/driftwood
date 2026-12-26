@@ -99,7 +99,7 @@ async function trustSteps(page, size, log, { evidence = false } = {}) {
   await doAll(page, log);
   await ask(page, size, "How often do I water?");
   await press(page, size, btn(page, "✓ Do it"));
-  await page.waitForSelector('main.level .act[data-kind="hold"]');
+  await page.waitForSelector('main.level .act[data-kind="press"]');
   assert.match(await say(page), /Finger test/);
   await doAll(page, log); // finger test, then the barrel, then the water
 }
@@ -145,10 +145,10 @@ async function full(browser, size) {
   await doAll(page, log);
   await ask(page, size, "How often do I water?");
   await press(page, size, btn(page, "✓ Do it"));
-  await page.waitForSelector('main.level .act[data-kind="hold"]');
+  await page.waitForSelector('main.level .act[data-kind="press"]');
   assert.match(await say(page), /Finger test/);
   await shot(page, size, "5-finger-test");
-  // Finger test and barrel by keyboard (hold kinds), with the readouts.
+  // Finger test and barrel by keyboard (press kinds), with the readouts.
   for (let i = 0; i < 2; i++) {
     await actionIdle(page);
     log.push(`${await kind(page)}: ${(await say(page)).trim()}`);
@@ -162,7 +162,7 @@ async function full(browser, size) {
   // The water itself by tapping each bed, screenshot mid-pour.
   log.push(`water: ${(await say(page)).trim()}`);
   assert.equal(await page.locator("main.level .act").getAttribute("data-mode"), "tap-target", "watering is a tap on the bed");
-  assert.match(await page.locator("main.level .act__how").textContent(), /^Tap each one · or press Enter$/);
+  assert.match(await page.locator("main.level .act__how").textContent(), /^Tap$/);
   await tapOn(page, '[data-bed="south"]', { touch: !!size.touch });
   await page.waitForTimeout(120); // mid-pour: chores are quick (v2/actions/fx.js PACE)
   await shot(page, size, "7-water-stream");
@@ -240,7 +240,7 @@ async function mine(browser, size) {
   await ask(page, size, "How often do I water?");
   await press(page, size, btn(page, "? Something's off"));
   await press(page, size, btn(page, "Water every day anyway"));
-  await page.waitForSelector('main.level .act[data-kind="hold"]');
+  await page.waitForSelector('main.level .act[data-kind="press"]');
   assert.match(await say(page), /rain barrel/);
   await doAll(page, log);
   await page.waitForSelector('[data-bed="east"] [data-plant="lettuce"].plant--bolted');

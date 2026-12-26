@@ -1,7 +1,7 @@
 // Runs a plan (actions/plan.js) in the level screen: the tool pops up in the
 // dock, a bouncing arrow marks each target, the player taps the target (the
 // tool goes there by itself), drags the tool there (a one-off "carry this
-// there" move), taps each spot, or presses and holds until a ring fills
+// there" move), or taps each spot. Tap and drag are the only two controls
 // (pointer events: mouse, pen and touch). Each move counts the moment it is
 // made and its animation plays on while the player makes the next one (moves
 // overlap, they never queue or get refused); `onDone` lets the level apply
@@ -36,7 +36,6 @@ if (typeof document !== "undefined" && !document.querySelector("link[data-action
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const DRAG_START = 5; // px before a press becomes a drag
 
-const HOLD_MS = 1200;
 // The longest a move's marks wait for its animation (fx.js paces each one to
 // ≤ 250 ms; a kind that chains a few can run a little over).
 const LAND_MS = 320;
@@ -65,26 +64,22 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
   let done = [];         // per target of the current action: true once finished
   let left = [];         // tap kinds: spots left per target
   let taken = [];        // tap kinds: per target, the spot numbers already tapped
-  // Moves never wait for each other: a drop, tap or hold counts at once, and
+  // Moves never wait for each other: a drop or tap counts at once, and
   // its animation plays while the player carries on. `flying` holds the moves
   // still animating; each lands its marks when its animation ends (or at once
   // on Skip). The card finishes once every action is done and nothing flies.
   const flying = new Set();
-  let soakBusy = false;  // a soak move on its way: the hold ring comes next
   let ending = false;    // every action done; waiting for the last moves to land
   let over = false;
   let ghost = null;
   let item = null;
   let itemAt = -1;       // the action the tool button was made for
-  let hold = null;       // the ring being held: { i, el, t0, ms, auto, raf }
-  let soaking = -1;      // a drag kind with `soak`: the target waiting for its hold
   let tapSelected = false; // a draggable tool picked up by tapping, awaiting its destination
   // A drag kind with `from`: the things to carry sit on something in the
   // scene (basil tips on the basil, berries on Level 4's shelf bush). The
   // player drags each one off it; the card keeps only the words and count.
   let picked = new Set(); // the scene pieces already carried off
   let armedPick = -1;     // the piece picked up with a tap, waiting for its target
-  let soaked = null;     // resolves the soak hold
   const timers = new Set();
 
   const action = () => plan[ai];
@@ -180,7 +175,6 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     left = a.targets.map(() => a.count || 1);
     taken = a.targets.map(() => new Set());
     itemAt = -1; // a new tool
-    soaking = -1;
     tapSelected = false;
     picked = new Set();
     armedPick = -1;
@@ -211,7 +205,6 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
   const freePick = () => { for (let j = 0; j < totalMoves(); j++) if (!picked.has(j)) return j; return -1; };
 
   function instruction() {
-    if (soaking >= 0) return `Hold the ${names.target(action().targets[soaking])} until the ring fills`;
     if (tapSelected) return `Tap the ${names.list(action().targets.filter((_, i) => !done[i]))}`;
     return action().say || kind().say(action(), names);
   }
@@ -220,11 +213,9 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     const a = action();
     const k = kind();
     const multi = a.targets.length > 1 || (a.count || 1) > 1;
-    const how = soaking >= 0 || k.mode === "hold" ? "Press and hold · or press Enter"
-      : targetTap() && a.targets.length === 1 ? `Tap the ${names.target(a.targets[0])} · or press Enter`
-      : targetTap() || k.mode === "tap" ? "Tap each one · or press Enter"
-      : fromScene() ? `Drag one off the ${sourceName()} · or tap it, then the target · Enter`
-      : "Drag · or tap tool, then target · Enter";
+    // One gesture, one word. (A tool can still be picked up with a tap and
+    // placed with a second one, and Enter still works: not worth more words.)
+    const how = targetTap() || tapSelected || k.mode === "tap" ? "Tap" : "Drag";
     const total = a.targets.length * (a.count || 1);
     const count = total - left.reduce((n, x) => n + x, 0);
     // The tool stays the same element for the whole action: rebuilding it
@@ -245,7 +236,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     item.classList.toggle("act__item--scene", inScene);
     if (inScene) card.dataset.source = "scene"; else delete card.dataset.source;
     card.dataset.kind = a.kind;
-    card.dataset.mode = soaking >= 0 ? "hold" : targetTap() || tapSelected ? "tap-target" : k.mode;
+    card.dataset.mode = targetTap() || tapSelected ? "tap-target" : k.mode;
     setBusy();
     for (const el of [...card.children]) if (el !== item) el.remove();
     if (item.parentNode !== card) card.prepend(item);
@@ -262,10 +253,10 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
       live].filter(Boolean));
   }
   // data-busy: a move is still animating (tests wait on it; input never does).
-  function setBusy() { card.dataset.busy = String(flying.size > 0 || soakBusy || !!hold); }
+  function setBusy() { card.dataset.busy = String(flying.size > 0); }
 
   // Arrows over every target still to do (numbered when there are several),
-  // the spots to tap for tap kinds, and the rings to hold for hold kinds.
+  // and the spots to tap for tap kinds.
   function renderDirector() {
     // A piece being dragged stays the same element (removing it would drop the drag).
     const keep = press?.pick >= 0 ? press.el : null;
@@ -275,7 +266,6 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     const k = kind();
     a.targets.forEach((tg, i) => {
       if (done[i]) return;
-      if (soaking >= 0 && i !== soaking) return;
       const b = box(tg);
       if (!b) return;
       const small = b.h <= 120;
@@ -294,9 +284,8 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
       const ring = h("div", { class: `act__ring${tg.spot ? " act__ring--spot" : ""}`, style: `left:${b.x - b.w / 2}px; top:${b.y - b.h / 2}px; width:${b.w}px; height:${b.h}px` });
       // Tap the target: a clear button over it (before its ring, so hovering
       // it lights the ring).
-      if ((targetTap() || tapSelected) && soaking < 0) dir.append(zone(tg, i, b));
+      if (targetTap() || tapSelected) dir.append(zone(tg, i, b));
       dir.append(ring, arrow);
-      if (soaking === i || (k.mode === "hold" && soaking < 0)) return dir.append(holdRing(i, b));
       if (spotTap()) {
         const n = a.count || 1;
         const fit = spotBounds(tg);
@@ -425,96 +414,18 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     return el;
   }
 
-  // ---- press and hold ----
-  function holdRing(i, b) {
-    const { left, top, right, bottom, lr } = areaOf(action().targets[i]);
-    const x = clampTo(left, right, 36)(b.x + lr.left) - lr.left;
-    const y = clampTo(top, bottom, 36)(b.y + lr.top) - lr.top;
-    const el = h("button", {
-      class: "act__hold", type: "button", style: `left:${x}px; top:${y}px; --p:0`,
-      "data-hold": keyOf(action().targets[i]), "data-i": String(i), tabindex: -1, "aria-hidden": "true",
-    }, h("span", { class: "act__hold-fill" }));
-    el.addEventListener("pointerdown", (ev) => {
-      if (ev.button > 0) return;
-      ev.preventDefault();
-      try { el.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ }
-      startHold(i);
-    });
-    const let_go = () => { if (hold && hold.el === el) stopHold(); };
-    el.addEventListener("pointerup", let_go);
-    el.addEventListener("pointercancel", let_go);
-    el.addEventListener("contextmenu", (ev) => ev.preventDefault()); // a long press on touch
-    return el;
-  }
-  const holdMs = () => {
-    const a = action();
-    const ms = soaking >= 0 ? (typeof a.soak === "number" ? a.soak : 1500) : (a.ms || HOLD_MS);
-    return reduced ? 300 : Math.max(300, Math.min(ms, 4000));
-  };
-  // auto: keyboard or a test run; it fills by itself and can't be let go.
-  function startHold(i, { auto = false } = {}) {
-    if (over || ending || hold) return;
-    const el = dir.querySelector(`.act__hold[data-i="${i}"]`);
-    if (!el) return;
-    const ms = holdMs();
-    hold = { i, el, t0: performance.now(), ms, auto, raf: 0 };
-    el.classList.add("is-holding");
-    setBusy();
-    const me = hold;
-    const tick = (now) => {
-      if (over || hold !== me) return;
-      const p = Math.min(1, (now - me.t0) / me.ms);
-      el.style.setProperty("--p", p.toFixed(3));
-      if (p >= 1) return holdDone();
-      me.raf = requestAnimationFrame(tick);
-    };
-    me.raf = requestAnimationFrame(tick);
-    // rAF stalls in a background tab: the timer finishes it anyway.
-    later(() => { if (hold === me) holdDone(); }, ms + 250);
-  }
-  function stopHold() {
-    if (!hold || hold.auto) return;
-    cancelAnimationFrame(hold.raf);
-    hold.el.classList.remove("is-holding");
-    hold.el.style.setProperty("--p", "0");
-    hold = null;
-    setBusy();
-    nudge("Keep holding until the ring fills");
-  }
-  function holdDone() {
-    const { i, el, raf } = hold;
-    cancelAnimationFrame(raf);
-    hold = null;
-    el.style.setProperty("--p", "1");
-    el.classList.add("is-full");
-    if (soaked) { const r = soaked; soaked = null; setBusy(); return r(); }
-    // Out of the director, so redrawing it leaves the ring's pop playing.
-    layer.append(el);
-    move(i, () => play(el, [{ scale: "1" }, { scale: "1.25", opacity: 0 }], { duration: reduced ? 80 : 260 }).then(() => el.remove()));
-  }
-
   // ---- pointer drag ----
   let press = null;
   function onPointerDown(ev) {
     // Never refused while an earlier move animates: that one plays on.
     if (over || ending || press || (ev.button !== undefined && ev.button > 0)) return;
-    // Hold kinds: holding the tool fills the next ring too.
-    if (soaking >= 0 || kind().mode === "hold") {
-      ev.preventDefault();
-      try { item.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ }
-      startHold(soaking >= 0 ? soaking : nextTarget());
-      const up = () => { item?.removeEventListener("pointerup", up); item?.removeEventListener("pointercancel", up); if (hold && !hold.auto) stopHold(); };
-      item.addEventListener("pointerup", up);
-      item.addEventListener("pointercancel", up);
-      return;
-    }
     ev.preventDefault();
     item.focus({ preventScroll: true });
     startPress(ev, item, -1);
   }
   // A press on one of the pieces in the scene: drag it, or tap to pick it up.
   function onPickDown(ev, el, j) {
-    if (over || ending || press || soaking >= 0 || (ev.button !== undefined && ev.button > 0)) return;
+    if (over || ending || press || (ev.button !== undefined && ev.button > 0)) return;
     ev.preventDefault();
     startPress(ev, el, j);
   }
@@ -616,7 +527,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
   }
   // Tap-the-target kinds: a tap on the wrong bed or prop says which one is wanted.
   function onSceneClick(ev) {
-    if (over || ending || hold || soaking >= 0 || !(targetTap() || tapSelected)) return;
+    if (over || ending || !(targetTap() || tapSelected)) return;
     if (ev.target?.closest?.(".act__zone, .act, .scene__top, .tools, button, a, input, textarea, [role='button']")) return;
     const there = labelAt(ev.clientX, ev.clientY);
     const i = nextTarget();
@@ -689,9 +600,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
   // Send the tool to target i (keyboard, tap on the tool, auto).
   function go(i, opts = {}) {
     if (over || ending) return;
-    if (soaking >= 0) return startHold(soaking, { auto: true });
-    if (soakBusy || i < 0) return;
-    if (kind().mode === "hold") return startHold(i, { auto: true });
+    if (i < 0) return;
     if (spotTap()) {
       const spot = dir.querySelector(`.act__spot[data-spot^="${keyOf(action().targets[i])}-"]`);
       return tapSpot(i, spot, opts);
@@ -702,7 +611,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
   // A drop or tap on target i: it counts now, and the tool's trip there and
   // the kind's animation play while the player goes on to the next one.
   function commit(i, { from = null, instant = false, pick = -1 } = {}) {
-    if (over || ending || soakBusy || soaking >= 0 || done[i] || left[i] <= 0) { from?.remove(); return; }
+    if (over || ending || done[i] || left[i] <= 0) { from?.remove(); return; }
     const a = action();
     const k = kind();
     const tg = a.targets[i];
@@ -743,28 +652,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
           { duration: reduced || from ? 160 : 460, easing: "cubic-bezier(.3,.7,.4,1)" });
       } finally { g.remove(); }
     };
-    if (a.soak && left[i] === 1) return soakMove(i, run);
     move(i, run);
-  }
-
-  // Soak (a drag kind with `soak`): after the tool's animation, the player
-  // holds the target until the ring fills; only then does the move count.
-  let soakSeq = 0;
-  async function soakMove(i, run) {
-    const me = ++soakSeq;
-    soakBusy = true;
-    setBusy();
-    try { await run(); } catch (err) { console.warn("action animation failed", err); }
-    if (over || me !== soakSeq) return;
-    soakBusy = false;
-    soaking = i;
-    renderCard();
-    renderDirector();
-    say(`Hold the ${names.target(action().targets[i])} until the ring fills`);
-    await new Promise((res) => { soaked = res; });
-    if (over || me !== soakSeq || soaking !== i) return;
-    soaking = -1;
-    move(i, null);
   }
 
   // One move on target i of the current action counts at once: the count
@@ -805,7 +693,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
 
   // A tap on one of target i's spots (a berry, a weed, a tip).
   function tapSpot(i, spot, { instant = false } = {}) {
-    if (over || ending || soakBusy || done[i] || left[i] <= 0) return;
+    if (over || ending || done[i] || left[i] <= 0) return;
     const a = action();
     const k = kind();
     const tg = a.targets[i];
@@ -854,12 +742,6 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     if (over) return;
     completeAll();
   }
-  function clearHold() {
-    if (hold) cancelAnimationFrame(hold.raf);
-    hold = null;
-    soaked = null;
-    soaking = -1;
-  }
   function cancel() {
     if (over) return;
     over = true;
@@ -874,28 +756,32 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     for (const id of timers) clearTimeout(id);
     timers.clear();
     endPress();
-    clearHold();
     ghost?.remove();
     ghost = null;
     layer.remove();
     window.removeEventListener("resize", onResize);
     scene.removeEventListener("click", onSceneClick);
     watch?.disconnect();
+    for (const l of sheets) l.removeEventListener("load", replace);
     if (window.__dwAct === api) delete window.__dwAct;
   }
-  const onResize = () => { if (!over && !hold) renderDirector(); };
+  const onResize = () => { if (!over) renderDirector(); };
   window.addEventListener("resize", onResize);
-  // The scene can still be settling (fonts, art, a chore at the very start):
-  // re-place the arrows whenever its box changes.
+  // The scene can still be settling (fonts, art, a stylesheet arriving late
+  // on slow wifi): re-place the arrows and tap spots whenever any box they are
+  // measured from changes: the scene, its beds, this layer, or the dock below.
   let lastBox = "";
-  const watch = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
-    const r = scene.getBoundingClientRect();
-    const key_ = `${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
+  const dockEl = scene.closest(".level")?.querySelector(".dock");
+  const boxes = [scene, scene.querySelector(".beds"), layer, dockEl].filter(Boolean);
+  const replace = () => {
+    const key_ = boxes.map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }).join("|");
     if (key_ !== lastBox) { lastBox = key_; onResize(); }
-  }) : null;
-  watch?.observe(scene);
-  const beds = scene.querySelector(".beds");
-  if (beds) watch?.observe(beds);
+  };
+  const watch = typeof ResizeObserver === "function" ? new ResizeObserver(replace) : null;
+  for (const el of boxes) watch?.observe(el);
+  // A late stylesheet can move things without resizing any of them.
+  const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => !l.sheet);
+  for (const l of sheets) l.addEventListener("load", replace, { once: true });
 
   // Finish everything now through the commit path (test runs, and a level that unmounts mid-action).
   function completeAll() {
@@ -903,13 +789,10 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     for (const f of [...flying]) f.land();
     let guard = 64;
     while (!over && guard-- > 0) {
-      // A soak or hold in progress: dropped here; its target is done below.
-      if (soaking >= 0 || hold || soakBusy) { clearHold(); soakBusy = false; soakSeq += 1; continue; }
       if (ending) { settle(); break; }
       const i = nextTarget();
       if (i < 0) { advance(true); continue; }
       if (spotTap()) tapSpot(i, null, { instant: true });
-      else if (kind().mode === "hold") move(i, null);
       else commit(i, { instant: true });
     }
   }
@@ -921,7 +804,7 @@ export function runPlan({ plan, scene, names, itemFor, onDone, onCancel = null, 
     destroy: () => { over = true; cleanup(); },
     completeAll,
     // Re-place the arrows after the beds re-render.
-    refresh: () => { if (!over && !hold) renderDirector(); },
+    refresh: () => { if (!over) renderDirector(); },
     get kind() { return action()?.kind; },
   };
   begin();

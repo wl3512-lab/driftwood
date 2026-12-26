@@ -8,7 +8,7 @@
 export const ACTION_SFX = {
   plant: "act-plant", water: "act-water", pour: "act-pour", "water-row": "act-pour", stream: "act-stream",
   dig: "act-dig", firm: "act-firm", label: "act-label", pick: "act-pick", pests: "act-pests", pull: "act-pull",
-  fill: "act-fill", cover: "act-cover", collect: "act-collect", poke: "act-poke", hold: "act-hold", snip: "act-snip",
+  fill: "act-fill", cover: "act-cover", collect: "act-collect", poke: "act-poke", press: "act-hold", snip: "act-snip",
   spray: "act-hose", release: "act-release", magnifier: "act-magnifier", photo: "act-camera", mist: "act-mist",
   wipe: "act-wipe", measure: "act-measure", furrow: "act-furrow", "sow-row": "act-sprinkle", light: "act-match",
   close: "act-gate", "phone-down": "act-phone-down",

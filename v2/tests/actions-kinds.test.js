@@ -37,7 +37,7 @@ test("targets: prop, spot (with or without a bed) and all", () => {
 
 test("targets: unknown props and spots are dropped, and so is an action left with none", () => {
   assert.deepEqual(norm([{ kind: "fill", target: { prop: "nope" } }]), []);
-  assert.deepEqual(norm([{ kind: "hold", target: { spot: "nope" } }]), []);
+  assert.deepEqual(norm([{ kind: "press", target: { spot: "nope" } }]), []);
   // a decorative prop (no id) is never a target
   assert.deepEqual(norm([{ kind: "fill", target: { prop: undefined } }]), []);
   const [a] = norm([{ kind: "poke", target: [{ prop: "nope" }, { bed: "b" }] }]);
@@ -50,7 +50,7 @@ test("targets: a spot can name its bed, $choice included", () => {
 });
 
 test("the eight shared kinds are registered with their modes", () => {
-  const modes = { pull: "tap", fill: "tap", pour: "tap", cover: "drag", collect: "drag", poke: "drag", hold: "hold", snip: "tap" };
+  const modes = { pull: "tap", fill: "tap", pour: "tap", cover: "drag", collect: "drag", poke: "drag", press: "tap", snip: "tap" };
   for (const [k, mode] of Object.entries(modes)) {
     assert.ok(KINDS.includes(k), k);
     assert.equal(kindOf(k)?.mode, mode, k);
@@ -73,35 +73,34 @@ test("defaults: items and counts for the shared kinds", () => {
   assert.equal(norm([{ kind: "snip", target: { bed: "a" } }])[0].item, "snips");
   assert.equal(norm([{ kind: "collect", item: "l2-mint-sprig", target: { prop: "jar" } }])[0].count, 3);
   assert.equal(norm([{ kind: "fill", target: { prop: "barrel" } }])[0].count, undefined);
-  for (const k of ["pull", "fill", "pour", "cover", "collect", "poke", "hold", "snip"]) assert.ok(DEFAULT_ITEM[k], k);
+  for (const k of ["pull", "fill", "pour", "cover", "collect", "poke", "press", "snip"]) assert.ok(DEFAULT_ITEM[k], k);
   assert.equal(DEFAULT_COUNT.collect, 3);
 });
 
 test("kind fields pass through normalize as written", () => {
-  const [fill, pour, cover, poke, hold] = norm([
+  const [fill, pour, cover, poke, press] = norm([
     { kind: "fill", item: "can", target: { prop: "barrel" }, fills: { from: "l1-rain-barrel", to: "l1-rain-barrel-full" } },
-    { kind: "pour", item: "l2-mister", target: { bed: "a" }, soak: 1500 },
+    { kind: "pour", item: "l2-mister", target: { bed: "a" } },
     { kind: "cover", item: "l3-net", target: { bed: "b" }, cover: "l3-net" },
     { kind: "poke", item: "l1-cane", target: { spot: "row-1" }, readout: "Dry 2 cm down" },
-    { kind: "hold", target: { spot: "step" }, ms: 900, result: "Damp: leave it" },
+    { kind: "press", target: { spot: "step" }, result: "Damp: leave it" },
   ]);
   assert.deepEqual(fill.fills, { from: "l1-rain-barrel", to: "l1-rain-barrel-full" });
-  assert.equal(pour.soak, 1500);
+  assert.equal(pour.item, "l2-mister");
   assert.equal(cover.cover, "l3-net");
   assert.equal(poke.readout, "Dry 2 cm down");
-  assert.equal(hold.ms, 900);
-  assert.equal(hold.result, "Damp: leave it");
+  assert.equal(press.result, "Damp: leave it");
 });
 
 test("each shared kind says where to go and what it did, in words", () => {
   const cases = {
     pull: [{ kind: "pull", spot: "l1-stone", target: { bed: "a" }, count: 2 }, /Pull the 2 stones out of the Front bed/],
     fill: [{ kind: "fill", item: "can", target: { prop: "barrel" } }, /barrel/],
-    pour: [{ kind: "pour", item: "l2-mister", target: { bed: "a" }, soak: 1200 }, /Tap the Front bed.*mister.*hold/],
+    pour: [{ kind: "pour", item: "l2-mister", target: { bed: "a" } }, /^Tap the Front bed.*mister/],
     cover: [{ kind: "cover", item: "l3-net", target: { bed: "b" }, cover: "l3-net" }, /net over the Back bed/],
     collect: [{ kind: "collect", item: "l2-mint-sprig", target: { prop: "jar" }, count: 3 }, /3 mint sprigs into the jar/],
-    poke: [{ kind: "poke", item: "l1-cane", target: { spot: "row-1" } }, /cane into the first row/],
-    hold: [{ kind: "hold", target: { spot: "step" } }, /hold the porch step/],
+    poke: [{ kind: "poke", item: "l1-cane", target: { spot: "row-1" } }, /^Drag the .* to the/],
+    press: [{ kind: "press", target: { spot: "step" } }, /^Tap the porch step/],
     snip: [{ kind: "snip", target: { bed: "a" }, count: 2 }, /Snip the 2 leaves on the Front bed/],
   };
   for (const [k, [raw, re]] of Object.entries(cases)) {
@@ -113,11 +112,11 @@ test("each shared kind says where to go and what it did, in words", () => {
   }
   const [poke] = norm([{ kind: "poke", item: "l1-cane", target: { spot: "row-1" }, readout: "Dry 2 cm down" }]);
   assert.equal(kindOf("poke").done(poke, names, poke.targets[0]), "Dry 2 cm down.");
-  const [hold] = norm([{ kind: "hold", target: { spot: "step" }, result: "Damp: leave it" }]);
-  assert.equal(kindOf("hold").done(hold, names, hold.targets[0]), "Damp: leave it.");
+  const [press] = norm([{ kind: "press", target: { spot: "step" }, result: "Damp: leave it" }]);
+  assert.equal(kindOf("press").done(press, names, press.targets[0]), "Damp: leave it.");
 });
 
-test("land(): fill and collect swap on the last unit only; cover, poke and hold stamp", () => {
+test("land(): fill and collect swap on the last unit only; cover, poke and press stamp", () => {
   const calls = [];
   const ctx = (a, last) => ({
     a, tg: a.targets[0], last,
@@ -134,8 +133,8 @@ test("land(): fill and collect swap on the last unit only; cover, poke and hold 
   kindOf("cover").land(ctx(cover, true));
   const [poke] = norm([{ kind: "poke", item: "l1-cane", target: { bed: "a" }, readout: "Dry" }]);
   kindOf("poke").land(ctx(poke, true));
-  const [hold] = norm([{ kind: "hold", target: { bed: "a" }, result: "Damp" }]);
-  kindOf("hold").land(ctx(hold, true));
+  const [press] = norm([{ kind: "press", target: { bed: "a" }, result: "Damp" }]);
+  kindOf("press").land(ctx(press, true));
   assert.deepEqual(calls, [
     ["swap", "l2-jar"],
     ["swap", "l2-jar"],

@@ -113,7 +113,7 @@ test("registry: every kind is registered with a mode and an animation", () => {
   assert.deepEqual(kinds().sort(), [...KINDS].sort());
   for (const k of KINDS) {
     const def = kindOf(k);
-    assert.ok(["drag", "tap", "hold"].includes(def.mode), k);
+    assert.ok(["drag", "tap"].includes(def.mode), k);
     assert.equal(typeof def.animate, "function");
     const a = normalize([{ kind: k, item: k === "plant" ? "sunflower" : undefined, target: { bed: "sun", plant: "sunflower" } }], { level: LEVEL })[0];
     const names = { bed: (id) => id, target: (t) => t.bed, item: (id) => id, thing: (id) => id, plant: (id) => id, plural: (id) => `${id}s`, list: (ts) => ts.map((t) => t.bed).join(" and the ") };

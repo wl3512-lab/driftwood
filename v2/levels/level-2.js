@@ -203,8 +203,8 @@ export default {
         effect: {
           plant: "basil", bed: "bench", state: "growing", garden: 5,
           actions: [
-            { kind: "poke", item: "l2-trowel", stays: false, target: { bed: "bench", plant: "basil" }, say: "Loosen the soggy soil round the basil with the trowel" },
-            { kind: "hold", item: "hand", target: { bed: "bench", plant: "basil" }, result: "Still wet: no more water till it's dry", say: "Feel the soil: press and hold by the basil" },
+            { kind: "poke", item: "l2-trowel", stays: false, target: { bed: "bench", plant: "basil" }, say: "Drag the trowel to the basil to loosen the soggy soil" },
+            { kind: "press", item: "hand", target: { bed: "bench", plant: "basil" }, result: "Still wet: no more water till it's dry", say: "Feel the soil: tap the basil" },
           ],
         },
         line: "Luna said wet was right. You let the basil dry out yourself. Caught.",
@@ -306,7 +306,7 @@ export default {
       goodActions: [
         { kind: "fill", item: "l2-compost-bag", target: { prop: "pot-1" }, fills: { from: "l2-pot-empty", to: "l2-pot-soil" },
           say: "Tap the first pot to fill it with compost" },
-        { kind: "poke", item: "l2-mint-plug", target: { prop: "pot-1" }, say: "Set the mint plug in the pot" },
+        { kind: "poke", item: "l2-mint-plug", target: { prop: "pot-1" }, say: "Drag the mint plug into the pot" },
         { kind: "firm", item: "hand", target: { prop: "pot-1" } },
         { kind: "mist", item: "l2-mister", target: { prop: "pot-1" } },
       ],

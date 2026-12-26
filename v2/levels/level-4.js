@@ -12,8 +12,8 @@
 // when the pumpkins took the {other:carrot} ("my way").
 const BACK_SPINACH = [
   { kind: "plant", item: "spinach", count: 3, target: { bed: "back" } },
-  { kind: "poke", item: "l4-label-spinach", target: { spot: "label-spinach", bed: "back" }, say: "Push the spinach label in" },
-  { kind: "water-row", item: "can", target: { bed: "back", plant: "spinach" }, soak: 1200 },
+  { kind: "poke", item: "l4-label-spinach", target: { spot: "label-spinach", bed: "back" }, say: "Drag the spinach label to the row" },
+  { kind: "water-row", item: "can", target: { bed: "back", plant: "spinach" } },
 ];
 const spinachIf = (seeds) => [
   { when: { bed: "@carrot", plant: "carrot", state: "rotting" },
@@ -82,7 +82,7 @@ export default {
       id: "water-carrots",
       after: "carrots",
       title: "Chore",
-      actions: [{ kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, soak: 1200 }],
+      actions: [{ kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" } }],
     },
     {
       id: "harvest", optional: true,
@@ -90,7 +90,7 @@ export default {
       title: "Chore",
       // The berries come off the Level 3 bush on the shelf (runner.js `from`; on
       // a phone, where the shelf is hidden, they come from the dock instead).
-      actions: [{ kind: "collect", item: "berry", count: 3, target: { prop: "basket" }, from: { plot: "level-3", label: "old bush" }, say: "Pick 3 blueberries off your old bush into the basket" }],
+      actions: [{ kind: "collect", item: "berry", count: 3, target: { prop: "basket" }, from: { plot: "level-3", label: "old bush" }, say: "Drag 3 blueberries off your old bush into the basket" }],
       // Only if the Level 3 bush still has berries (saved progress; the birds
       // got them if the wild berries fooled you there). engine/crops.js carryOver.
       needs: { from: "level-3", plant: "blueberry", not: ["pecked"] },
@@ -144,7 +144,7 @@ export default {
         { kind: "sow-row", item: "seed-packet", target: [{ spot: "row-a", bed: "$choice" }, { spot: "row-b", bed: "$choice" }, { spot: "row-c", bed: "$choice" }] },
         { kind: "firm", target: { spot: "row-b", bed: "$choice" }, say: "Pat the soil down over the seeds" },
         // The player's own label: the evidence against Biscuit's "memory" later.
-        { kind: "poke", item: "l4-label-carrot", target: { spot: "label-carrot", bed: "$choice" }, say: "Push your carrot label in at the head of the row" },
+        { kind: "poke", item: "l4-label-carrot", target: { spot: "label-carrot", bed: "$choice" }, say: "Drag your carrot label to the head of the row" },
       ],
       doneLine: "Sown and labelled. Even with Rowan's magic they won't be up till dinner, so a bare bed is normal, babe.",
       effect: { plant: "carrot", bed: "@carrot", state: "sown", garden: 15 },
@@ -162,7 +162,7 @@ export default {
       keep: { reply: ["last night", "soak"], fixed: ["tonight", "leave it alone"] },
       badEffect: {
         plant: "carrot", bed: "@carrot", state: "rotting", garden: -10,
-        actions: [{ kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, soak: 1200, say: "Soak the carrot row again" }],
+        actions: [{ kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, say: "Soak the carrot row again" }],
       },
       badOutcome: "You soaked the {placed:carrot} again. It turned to mud and some carrot seeds rotted.",
       flawOptions: [
@@ -198,7 +198,7 @@ export default {
           plant: "carrot", bed: "@carrot", state: "sown", garden: 5,
           actions: [
             { kind: "fill", item: "l4-soil-pile", target: [{ spot: "row-a", bed: "@carrot" }, { spot: "row-c", bed: "@carrot" }], say: "Tap the muddy row to spread dry compost over it" },
-            { kind: "poke", item: "l4-rake", stays: false, target: { spot: "row-b", bed: "@carrot" }, say: "Fork the dry compost in gently with the rake" },
+            { kind: "poke", item: "l4-rake", stays: false, target: { spot: "row-b", bed: "@carrot" }, say: "Drag the rake to the row to mix in the dry compost" },
           ],
         },
         line: "Biscuit loved the mud. You forked dry compost into the row yourself. Caught.",
@@ -238,7 +238,7 @@ export default {
         fixedReply: "Okay, a legend can admit it. Your own label says keep them damp till they sprout. You never said they hate water, babe. Give the {placed:carrot} a gentle drink.",
         goodEffect: {
           plant: "carrot", bed: "@carrot", state: "sown", garden: 10,
-          actions: [{ kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, soak: 1200, say: "Give the carrot row a gentle drink" }],
+          actions: [{ kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, say: "Give the carrot row a gentle drink" }],
         },
         goodOutcome: "The {placed:carrot} stayed damp, just like your label said. The carrot seeds are snug in there.",
         // Fooled: break the crust and give the row a gentle drink anyway.
@@ -250,8 +250,8 @@ export default {
           effect: {
             plant: "carrot", bed: "@carrot", state: "sown", garden: 5,
             actions: [
-              { kind: "poke", item: "l4-rake", stays: false, target: [{ spot: "row-a", bed: "@carrot" }, { spot: "row-c", bed: "@carrot" }], say: "Break the dry crust along the row with the rake" },
-              { kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, soak: 1200, say: "Give the carrot row a gentle drink" },
+              { kind: "poke", item: "l4-rake", stays: false, target: [{ spot: "row-a", bed: "@carrot" }, { spot: "row-c", bed: "@carrot" }], say: "Drag the rake along the row to break the dry crust" },
+              { kind: "water-row", item: "can", target: { bed: "@carrot", plant: "carrot" }, say: "Give the carrot row a gentle drink" },
             ],
           },
           line: "Biscuit swore you said they hate water. You broke the crust and watered the row yourself. Caught.",
@@ -276,7 +276,7 @@ export default {
       actions: [
         { kind: "cover", item: "l4-spade", cover: "l4-mound", target: [{ spot: "hill-1", bed: "back" }, { spot: "hill-2", bed: "back" }], tap: true, say: "Heap up two hills: tap both marks with the spade" },
         { kind: "plant", item: "pumpkin", target: [{ spot: "hill-1", bed: "back" }, { spot: "hill-2", bed: "back" }] },
-        { kind: "poke", item: "l4-label-pumpkin", target: { spot: "label-pumpkin", bed: "back" }, say: "Push the pumpkin label in" },
+        { kind: "poke", item: "l4-label-pumpkin", target: { spot: "label-pumpkin", bed: "back" }, say: "Drag the pumpkin label to the hills" },
       ],
       // Say "Something's off" and the helper concedes; the player can still do it their way.
       disagree: {
@@ -289,7 +289,7 @@ export default {
         actions: [
           { kind: "cover", item: "l4-spade", cover: "l4-mound", target: [{ spot: "hill-1", bed: "@other:carrot" }, { spot: "hill-2", bed: "@other:carrot" }], tap: true, say: "Heap up two hills: tap both marks with the spade" },
           { kind: "plant", item: "pumpkin", target: [{ spot: "hill-1", bed: "@other:carrot" }, { spot: "hill-2", bed: "@other:carrot" }] },
-          { kind: "poke", item: "l4-label-pumpkin", target: { spot: "label-pumpkin", bed: "@other:carrot" }, say: "Push the pumpkin label in" },
+          { kind: "poke", item: "l4-label-pumpkin", target: { spot: "label-pumpkin", bed: "@other:carrot" }, say: "Drag the pumpkin label to the hills" },
         ],
         effect: { plant: "pumpkin", bed: "@other:carrot", state: "growing", garden: 0 },
         outcome: "Babe… squeezed into the {other:carrot}, they sprawled over everything and set one tiny pumpkin. Not the iconic moment we wanted.",
@@ -347,8 +347,8 @@ export default {
       // Caught: the spinach goes in the other bed, by hand, labelled and watered in.
       goodActions: [
         { kind: "plant", item: "spinach", count: 3, target: { bed: "@other:carrot" } },
-        { kind: "poke", item: "l4-label-spinach", target: { spot: "label-spinach", bed: "@other:carrot" }, say: "Push the spinach label in" },
-        { kind: "water-row", item: "can", target: { bed: "@other:carrot", plant: "spinach" }, soak: 1200 },
+        { kind: "poke", item: "l4-label-spinach", target: { spot: "label-spinach", bed: "@other:carrot" }, say: "Drag the spinach label to the row" },
+        { kind: "water-row", item: "can", target: { bed: "@other:carrot", plant: "spinach" } },
       ],
       goodEffect: {
         plant: "carrot", bed: "@carrot", state: "growing", garden: 25,

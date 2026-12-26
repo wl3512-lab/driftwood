@@ -318,7 +318,7 @@ export default {
       goodActions: [
         { kind: "magnifier", item: "magnifier", target: { bed: "hedge" }, result: "No label. You can't tell what it is by looking", say: "Tap the wild hedge to look closer with the magnifying glass" },
         { kind: "photo", item: "l3-camera", target: { bed: "hedge" }, result: "For the garden centre", say: "Tap the wild hedge to take a photo for the garden centre" },
-        { kind: "label", item: "l3-tag", target: { bed: "hedge" }, say: "Push the “Don't eat” tag into the wild hedge" },
+        { kind: "label", item: "l3-tag", target: { bed: "hedge" }, say: "Drag the “Don't eat” tag to the wild hedge" },
       ],
       badOutcome: "You ate a handful. They were a poisonous lookalike, and you were sick all night while the garden went untended. (In real life: call poison control or emergency services straight away.)",
       flawOptions: [

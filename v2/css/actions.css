@@ -46,7 +46,12 @@
 .act__title { font: 700 0.72rem/1.2 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: #6b5235; }
 .act__say { font: 700 1.05rem/1.3 var(--font-ui); color: var(--ink, #2b1d14); }
 .act__say.is-wrong { color: #b3261e; }
-.act__how { font: 600 0.78rem/1.2 var(--font-ui); color: #6b5235; }
+/* the one gesture this step uses: Tap or Drag */
+.act__how {
+  justify-self: start; align-self: start; width: max-content; padding: 3px 8px;
+  font: 700 0.85rem/1.2 var(--font-ui); color: var(--ink, #2b1d14);
+  background: #f6c945; border: 2px solid var(--ink, #2b1d14);
+}
 .act__count { font: 700 0.85rem/1 var(--font-ui); }
 .act__steps { display: flex; gap: 5px; }
 .act__steps span { width: 12px; height: 12px; border: 2px solid var(--ink, #2b1d14); background: #fff7e2; }
@@ -153,23 +158,6 @@
   border-style: solid; background: rgba(246, 201, 69, 0.3); animation: none;
 }
 
-/* press and hold: a ring that fills clockwise (--p 0…1, set per frame) */
-.act__hold {
-  position: absolute;
-  width: 72px; height: 72px; padding: 0;
-  transform: translate(-50%, -50%);
-  border: 3px solid var(--ink, #2b1d14); border-radius: 50%;
-  background: conic-gradient(#f6c945 calc(var(--p, 0) * 360deg), rgba(255, 247, 226, 0.6) 0);
-  pointer-events: auto; cursor: pointer;
-  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-}
-.act__hold-fill {
-  position: absolute; inset: 14px; border-radius: 50%;
-  background: rgba(255, 247, 226, 0.9); border: 2px solid var(--ink, #2b1d14);
-}
-.act__hold.is-holding { box-shadow: 0 0 0 4px rgba(246, 201, 69, 0.45); }
-.act__hold.is-full .act__hold-fill { background: #f6c945; }
-
 /* ---------- marks a kind leaves in the scene (a stake, a net, a readout) ---------- */
 .act-marks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .act-mark { position: absolute; transform: translate(-50%, -50%); }
@@ -218,7 +206,7 @@
   .act__face { width: 44px; height: 44px; }
   .act__face img, .act__face svg { width: 40px; height: 40px; }
   .act__say { font-size: 0.88rem; }
-  .act__how { font-size: 0.7rem; }
+  .act__how { font-size: 0.78rem; padding: 1px 6px; }
   .act__title { display: none; }
 }
 
@@ -233,5 +221,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .act, .act__item, .act__ring, .act__arrow, .act__spot, .act__pick { animation: none; }
-  .act__hold { transition: none; }
 }

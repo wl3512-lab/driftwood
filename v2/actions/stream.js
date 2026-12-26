@@ -1,9 +1,8 @@
 // Stream (Level 5): tap a bed and the watering can goes there; it tips and a pixel water
-// stream pours from the spout to the soil, splashing at the roots. With
-// `soak`, the player then holds the bed until the ring fills (runner.js).
+// stream pours from the spout to the soil, splashing at the roots.
 // The liquid look is Level 3's (.l3-jet, .l3-drop in v2/css/l3-spray.css),
 // loaded here the way spray.js loads it, so water looks the same everywhere.
-//   { kind: "stream", item?: "can", target, soak?: 1500 }
+//   { kind: "stream", item?: "can", target }
 import { play, spawn, burst, clearLabels } from "./fx.js";
 
 if (typeof document !== "undefined" && !document.querySelector("link[data-l3-spray-css]")) {
@@ -26,7 +25,7 @@ export default {
   mode: "tap",
   tapTarget: true, // tap the target itself (runner.js): no dragging
   noun: (a, n) => n.item(a.item || "can"),
-  say: (a, n) => `Tap the ${n.list(a.targets)} to water it${a.soak ? ", then hold to soak it" : ""}`,
+  say: (a, n) => `Tap the ${n.list(a.targets)} to water it`,
   done: (a, n, tg) => `Watered the ${n.target(tg)}.`,
   async animate(layer, at, { reduced, face }) {
     const T = (ms) => (reduced ? Math.min(ms, 160) : ms);

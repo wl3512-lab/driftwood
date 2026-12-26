@@ -97,7 +97,7 @@ const digFirst = (page) => finishKind(page, "dig");
 async function digByTap(page, size, { shots = false } = {}) {
   await page.waitForSelector('main.level .act[data-kind="dig"][data-mode="tap-target"]', { timeout: 6000 });
   await actionIdle(page);
-  assert.match(await page.locator(".act__how").textContent(), /^Tap the South bed · or press Enter$/, "the hint says to tap");
+  assert.match(await page.locator(".act__how").textContent(), /^Tap$/, "the hint says to tap");
   await assertZonesFit(page, `${size.name} dig`);
   if (shots) { await page.waitForTimeout(300); await shot(page, size, "dig-ready"); }
   const east = await page.locator('main.level [data-bed="east"]').boundingBox();
@@ -243,7 +243,7 @@ for (const size of [MAC, PHONE]) {
     // Water: two beds; number key 2 waters the East bed first, then the rest by keyboard.
     await press(t.page, size, '[data-fid="chip-0"]');
     await press(t.page, size, '[data-fid="do"]');
-    await finishKind(t.page, "hold"); // the finger test, then filling the can
+    await finishKind(t.page, "press"); // the finger test, then filling the can
     await t.page.waitForSelector('.act[data-kind="water"]');
     assert.equal(await t.page.locator(".act__arrow").count(), 2, "an arrow over each bed to water");
     assert.match(await say(t.page), /South bed and the East bed/);
@@ -378,14 +378,6 @@ async function fixtureKind(browser, size, kind) {
   await t.page.waitForTimeout(300);
   return t;
 }
-// Press and hold an element for ms (mouse, or a CDP touch for touch sizes).
-async function holdOn(page, sel, ms) {
-  const b = await page.locator(sel).first().boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(ms);
-  await page.mouse.up();
-}
 const marks = (page, sel) => page.locator(`.act-marks ${sel}`).count();
 const gone = (page) => page.waitForSelector(".act", { state: "detached", timeout: 8000 });
 const KIND_RUNS = {
@@ -408,7 +400,7 @@ const KIND_RUNS = {
   async fill(page, size) {
     assert.match(await page.locator('[data-prop="pot"]').getAttribute("src"), /l2-pot-empty/);
     assert.match(await say(page), /Tap the sill pot to fill it with the trowel/);
-    assert.match(await page.locator(".act__how").textContent(), /Tap the sill pot · or press Enter/);
+    assert.match(await page.locator(".act__how").textContent(), /^Tap$/);
     const basket = await page.locator('[data-prop="basket"]').boundingBox();
     if (size.touch) await page.touchscreen.tap(basket.x + basket.width / 2, basket.y + basket.height / 2);
     else await page.mouse.click(basket.x + basket.width / 2, basket.y + basket.height / 2);
@@ -422,19 +414,9 @@ const KIND_RUNS = {
     assert.match(await page.locator('[data-prop="pot"]').getAttribute("src"), /l2-pot-soil/, "the pot shows its filled art");
   },
   async pour(page, size) {
-    assert.match(await say(page), /then hold to soak it/);
-    await tapOn(page, '[data-bed="back"]', { touch: size.touch });
-    await page.waitForSelector(".act__hold", { timeout: 6000 });
-    await holdOn(page, ".act__hold", 150);
-    assert.match(await say(page), /Keep holding/, "letting go early resets the ring");
-    await page.waitForTimeout(100);
-    const b = await page.locator(".act__hold").boundingBox();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(420);
-    await shot(page, size, "fixture-pour-soak");
-    await page.waitForTimeout(500);
-    await page.mouse.up();
+    assert.match(await say(page), /^Tap the Back bed/);
+    await tapOn(page, '[data-bed="back"]', { touch: size.touch }); // one tap and it is watered
+    await gone(page);
   },
   async cover(page, size) {
     await dragTo(page, ".act__item", '[data-bed="back"]', { touch: size.touch });
@@ -452,26 +434,19 @@ const KIND_RUNS = {
     }
   },
   async poke(page, size) {
-    assert.match(await say(page), /cane into the first row/);
+    assert.match(await say(page), /^Drag the .*cane to the first row/);
     await dragTo(page, ".act__item", ".act__ring", { touch: size.touch });
     await gone(page);
     assert.equal(await marks(page, ".act-mark--stand"), 1, "the cane stays standing");
     assert.match(await page.locator(".act-marks").textContent(), /Dry 2 cm down/);
     await shot(page, size, "fixture-poke");
   },
-  async hold(page, size) {
-    assert.match(await say(page), /Press and hold the porch step/);
-    await holdOn(page, ".act__hold", 120);
-    assert.match(await say(page), /Keep holding/);
-    const b = await page.locator(".act__hold").boundingBox();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(380);
-    await shot(page, size, "fixture-hold");
-    await page.waitForTimeout(500);
-    await page.mouse.up();
+  async press(page, size) {
+    assert.match(await say(page), /^Tap the porch step/);
+    await press(page, size, ".act__zone");
     await gone(page);
     assert.match(await page.locator(".act-marks").textContent(), /Damp: leave it/);
+    await shot(page, size, "fixture-press");
   },
 };
 for (const kind of Object.keys(KIND_RUNS)) {
@@ -485,13 +460,13 @@ for (const kind of Object.keys(KIND_RUNS)) {
     return t;
   });
 }
-// Keyboard and auto runs reach the same end state, soak and hold included.
+// Keyboard and auto runs reach the same end state, press included.
 run("1512x830/kind-keyboard", async (browser) => {
-  for (const kind of ["pour", "hold", "poke", "fill"]) {
+  for (const kind of ["pour", "press", "poke", "fill"]) {
     const t = await fixtureKind(browser, MAC, kind);
     await completeAction(t.page);
     await gone(t.page);
-    if (kind === "hold") assert.match(await t.page.locator(".act-marks").textContent(), /Damp/);
+    if (kind === "press") assert.match(await t.page.locator(".act-marks").textContent(), /Damp/);
     if (kind === "fill") assert.match(await t.page.locator('[data-prop="pot"]').getAttribute("src"), /l2-pot-soil/);
     assert.deepEqual(t.errors, [], `${kind}: no JS errors`);
     await t.ctx.close();

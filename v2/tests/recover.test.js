@@ -163,13 +163,13 @@ import "../actions/registry.js";
 
 // level, version picks, drift id, the plant it hurt and its state after, the by-hand kinds, the pet's voice.
 const RECOVERS = [
-  { L: L2, picks: { "soak-basil": 0 }, id: "soak-basil", bed: "bench", plant: "basil", hurt: "soggy", fixed: "growing", kinds: ["poke", "hold"], voice: /Luna has spoken/ },
+  { L: L2, picks: { "soak-basil": 0 }, id: "soak-basil", bed: "bench", plant: "basil", hurt: "soggy", fixed: "growing", kinds: ["poke", "press"], voice: /Luna has spoken/ },
   { L: L2, picks: { "soak-basil": 1 }, id: "soak-basil", bed: "bench", plant: "rosemary", hurt: "rotting", fixed: "growing", kinds: ["dig", "snip", "fill"], voice: /Luna's rosemary is never dry/ },
   { L: L3, picks: { "bug-spray": 0 }, id: "bug-spray", bed: "row", plant: "bean", hurt: "aphids", fixed: "growing", kinds: ["spray", "release"], voice: /Character building, twin/ },
   { L: L3, picks: { "bug-spray": 1 }, id: "bug-spray", bed: "row", plant: "bean", hurt: "aphids", fixed: "growing", kinds: ["pour", "spray"], voice: /Everyone knows it's spray, fam/ },
   { L: L4, picks: { "carrot-date": 0 }, id: "carrot-date", bed: "front", plant: "carrot", hurt: "rotting", fixed: "sown", kinds: ["fill", "poke"], voice: /Babe, mud is a spa day/ },
   { L: L4, picks: { "carrot-date": 1 }, id: "carrot-date", bed: "front", plant: "carrot", hurt: "thirsty", fixed: "sown", kinds: ["poke", "water-row"], voice: /You SAID they hate water, babe/ },
-  { L: L5, picks: { pots: 0 }, id: "pots", bed: "herbs", plant: "basil", hurt: "soggy", fixed: "growing", kinds: ["hold", "hold"], voice: /stay with me instead/ },
+  { L: L5, picks: { pots: 0 }, id: "pots", bed: "herbs", plant: "basil", hurt: "soggy", fixed: "growing", kinds: ["press", "press"], voice: /stay with me instead/ },
 ];
 
 // Up to the drift: trust steps as advised (Level 4 sows the carrots in the front bed), earlier drifts caught.

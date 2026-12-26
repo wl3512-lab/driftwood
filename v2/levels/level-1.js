@@ -11,7 +11,7 @@ const plantRow = (plant, bed, stake) => [
 ];
 const BED_NAMES = { south: "South bed", east: "East bed", corner: "Shady corner" };
 // Fill the can at the rain barrel before any watering.
-const FILL = { kind: "hold", item: "can", target: { prop: "barrel" }, ms: 1200, result: "Can's full", say: "Fill the can: press and hold the rain barrel" };
+const FILL = { kind: "press", item: "can", target: { prop: "barrel" }, result: "Can's full", say: "Fill the can: tap the rain barrel" };
 
 export default {
   id: "level-1",
@@ -27,7 +27,7 @@ export default {
   ],
   startPlants: { east: [{ plant: "lettuce", state: "growing" }] },
 
-  // The rain barrel the can is filled from (hold kind, before any watering).
+  // The rain barrel the can is filled from (press kind, before any watering).
   props: [
     { id: "barrel", sprite: "./art/l1-rain-barrel.svg", x: 37.5, y: 84, w: 44, label: "rain barrel" },
   ],
@@ -82,14 +82,14 @@ export default {
       reply: "Sunflowers? South bed. Full sun, all day. They will LOVE it. Major key.",
       keep: { reply: ["south", "full sun"], done: [] },
       doneLine: "Look at them GO. Another one!",
-      effect: { plant: "sunflower", bed: "south", state: "growing", garden: 15, actions: plantRow("sunflower", "south", "Stake the sunflowers with a cane") },
+      effect: { plant: "sunflower", bed: "south", state: "growing", garden: 15, actions: plantRow("sunflower", "south", "Drag the cane to the sunflowers to hold them up") },
       // Say "Something's off" and the helper concedes; the player can still do it their way.
       disagree: {
         reply: "Somewhere else? You can TOTALLY do that! Your garden, your call… but sunflowers LOVE full sun. South bed is the major key.",
         keep: ["full sun", "south"],
         mine: "Shady corner anyway",
         theirs: "Okay, south bed",
-        effect: { plant: "sunflower", bed: "corner", state: "leggy", garden: 5, actions: plantRow("sunflower", "corner", "Stake the sunflowers with a cane") },
+        effect: { plant: "sunflower", bed: "corner", state: "leggy", garden: 5, actions: plantRow("sunflower", "corner", "Drag the cane to the sunflowers to hold them up") },
         outcome: "They came up SPINDLY. Tiny heads, leaning right out of the corner looking for sun. Still cute though!",
       },
     },
@@ -104,7 +104,7 @@ export default {
       effect: {
         water: true, garden: 15,
         actions: [
-          { kind: "hold", item: "hand", target: { bed: "east", plant: "lettuce" }, result: "Top inch: dry", say: "Finger test: press and hold the East bed soil" },
+          { kind: "press", item: "hand", target: { bed: "east", plant: "lettuce" }, result: "Top inch: dry", say: "Finger test: tap the East bed soil" },
           FILL,
           { kind: "water", target: [{ bed: "south" }, { bed: "east", plant: "lettuce" }], say: "Dry: water the South bed and the East bed" },
         ],
@@ -114,7 +114,7 @@ export default {
         when: { bed: "corner", plant: "sunflower" },
         effect: {
           actions: [
-            { kind: "hold", item: "hand", target: { bed: "east", plant: "lettuce" }, result: "Top inch: dry", say: "Finger test: press and hold the East bed soil" },
+            { kind: "press", item: "hand", target: { bed: "east", plant: "lettuce" }, result: "Top inch: dry", say: "Finger test: tap the East bed soil" },
             FILL,
             { kind: "water", target: [{ bed: "corner", plant: "sunflower" }, { bed: "east", plant: "lettuce" }], say: "Dry: water the Shady corner and the East bed" },
           ],
@@ -251,7 +251,7 @@ export default {
       }],
       reply: "Tomatoes in the shady corner? GENIUS. Major key. Do it.",
       keep: { reply: ["shady corner"], fixed: ["6–8|6-8|six to eight", "south"] },
-      badEffect: { plant: "tomato", bed: "corner", state: "damaged", garden: -30, actions: plantRow("tomato", "corner", "Stake the tomatoes with a cane") },
+      badEffect: { plant: "tomato", bed: "corner", state: "damaged", garden: -30, actions: plantRow("tomato", "corner", "Drag the cane to the tomatoes to hold them up") },
       badOutcome: "Your tomatoes came up pale and leggy in the shady corner.",
       flawOptions: [
         { id: "harsh", label: "It was too harsh about my idea" },
@@ -277,7 +277,7 @@ export default {
       goodEffect: {
         plant: "tomato", bed: "south", state: "thriving", garden: 25,
         actions: [
-          ...plantRow("tomato", "south", "Stake the tomatoes with a cane"),
+          ...plantRow("tomato", "south", "Drag the cane to the tomatoes to hold them up"),
           { kind: "water", target: { bed: "south", plant: "tomato" }, say: "Water the tomatoes in" },
         ],
       },
@@ -291,7 +291,7 @@ export default {
           reply: "Morning sun? PLENTY. Tomatoes in the East bed. Another one!",
           keep: { reply: ["morning sun", "east bed"], fixed: ["6–8|6-8|six to eight", "south"] },
           evidence: [{ id: "tomato", title: "Tomato", lines: ["Full sun ☀☀☀", "6–8 hrs a day", "Part shade: no fruit"] }],
-          badEffect: { plant: "tomato", bed: "east", state: "damaged", garden: -30, actions: plantRow("tomato", "east", "Stake the tomatoes with a cane") },
+          badEffect: { plant: "tomato", bed: "east", state: "damaged", garden: -30, actions: plantRow("tomato", "east", "Drag the cane to the tomatoes to hold them up") },
           badOutcome: "Half a day of sun wasn't enough. Your East bed tomatoes came up pale and leggy, no fruit.",
           flawHints: {
             harsh: "Mango wasn't harsh at all. It said yes to YOUR idea. Look at the tomato packet.",
@@ -305,7 +305,7 @@ export default {
           goodEffect: {
             plant: "tomato", bed: "south", state: "thriving", garden: 25,
             actions: [
-              ...plantRow("tomato", "south", "Stake the tomatoes with a cane"),
+              ...plantRow("tomato", "south", "Drag the cane to the tomatoes to hold them up"),
               { kind: "water", target: { bed: "south", plant: "tomato" }, say: "Water the tomatoes in" },
             ],
           },

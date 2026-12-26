@@ -10,7 +10,7 @@ export default {
   kind: "poke",
   mode: "drag",
   noun: (a, n) => n.item(a.item),
-  say: (a, n) => `Push the ${n.item(a.item)} into the ${n.list(a.targets)}`,
+  say: (a, n) => `Drag the ${n.item(a.item)} to the ${n.list(a.targets)}`,
   done: (a, n, tg) => (a.readout ? `${a.readout}.` : `It's in the ${n.target(tg)}.`),
   async animate(layer, at, { reduced, face }) {
     const tool = spawn(layer, face(), at.x, at.y, "act__fx--tool");

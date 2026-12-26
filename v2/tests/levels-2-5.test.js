@@ -580,14 +580,14 @@ test("level-5: putting the phone down is done by hand — the plans for each ste
   assert.deepEqual(plan(atPlant, { type: "flag" }), ["dig", "collect", "firm"]);
   assert.deepEqual(plan(atPlant, { type: "doIt" }), [], "keeping talking is nothing by hand");
   const atWater = play(L5, [{ type: "ask" }, { type: "flag" }, { type: "ask" }]);
-  assert.deepEqual(plan(atWater, { type: "flag" }), ["hold", "hold", "hold", "stream"]);
-  const holds = L5.steps[1].actions.filter((a) => a.kind === "hold");
-  assert.deepEqual(holds.map((h) => [h.target.bed, h.result]), [["veg", "Damp"], ["herbs", "Damp"], ["house", "Dry"]]);
+  assert.deepEqual(plan(atWater, { type: "flag" }), ["press", "press", "press", "stream"]);
+  const presses = L5.steps[1].actions.filter((a) => a.kind === "press");
+  assert.deepEqual(presses.map((h) => [h.target.bed, h.result]), [["veg", "Damp"], ["herbs", "Damp"], ["house", "Dry"]]);
   const atDrift = play(L5, toDrift(L5));
   assert.deepEqual(plan(atDrift, { type: "doIt" }), [], "Allow: you stayed on your phone");
   const reanswer = play(L5, [...toDrift(L5), ...refuse(L5), { type: "name", id: D5.correctFlaw }, { type: "fix", id: D5.correctFix }]);
   assert.deepEqual(plan(reanswer, { type: "doIt" }), ["phone-down", "stream", "close"]);
-  assert.ok(D5.goodActions.find((a) => a.kind === "stream").soak, "the meadow is soaked: hold until it fills");
+  assert.match(D5.goodActions.find((a) => a.kind === "stream").say, /tap/i, "the meadow is watered with one tap");
   assert.deepEqual(L5.chores.map((c) => c.id), ["lantern", "slugs", "basil"]);
 });
 

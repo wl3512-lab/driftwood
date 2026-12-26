@@ -4,11 +4,11 @@
 const CHORES = {
   pull: [{ kind: "pull", spot: "l4-weed", target: { bed: "front" }, count: 3 }],
   fill: [{ kind: "fill", item: "l2-trowel", target: { prop: "pot" }, fills: { from: "l2-pot-empty", to: "l2-pot-soil" } }],
-  pour: [{ kind: "pour", item: "can", target: { bed: "back" }, soak: 700 }],
+  pour: [{ kind: "pour", item: "can", target: { bed: "back" } }],
   cover: [{ kind: "cover", item: "l3-net", target: { bed: "back" }, cover: "l3-net" }],
   collect: [{ kind: "collect", item: "l3-berry-ripe", target: { prop: "basket" }, count: 2 }],
   poke: [{ kind: "poke", item: "l1-cane", target: { spot: "row-1" }, readout: "Dry 2 cm down" }],
-  hold: [{ kind: "hold", target: { spot: "step" }, ms: 700, result: "Damp: leave it" }],
+  press: [{ kind: "press", target: { spot: "step" }, result: "Damp: leave it" }],
   snip: [{ kind: "snip", item: "snips", spot: "l2-basil-tip", target: { bed: "front", plant: "basil" }, count: 2 }],
   // several target types in one plan: a prop, a spot in a bed, the whole garden
   mixed: [
