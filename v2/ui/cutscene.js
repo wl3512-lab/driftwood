@@ -63,7 +63,7 @@ export const totalMs = (beats = BEATS) => beats.reduce((sum, b) => sum + b.ms, 0
 
 import { h, focusFirst, announce, finePointer } from "./dom.js";
 import { blockTitle } from "./block-type.js";
-import { sfx, voice } from "../audio/index.js";
+import { sfx, voice, preloadVoice } from "../audio/index.js";
 import { packetFront, packetBack } from "./almanac-view.js";
 import { pixelSvg, potMap, VASES, BERRY_BOWL_EMPTY, SALAD_EMPTY } from "./story-art.js";
 import { MAP } from "../levels/index.js";
@@ -251,12 +251,12 @@ export function renderCutscene(root, { first = true, name = "", onName = () => {
   function readyCheck() {
     if (!typing && elapsed && cur < beats.length - 1 && beatId() !== "name") main.classList.add("is-ready");
   }
-  let talking = null; // Rowan's babble while his caption types
+  let talking = null; // Rowan's voice: a recording talks on after the typing, blips stop with it
+  const hush = () => { talking?.stop(); talking = null; };
   function finishTyping() {
     clearInterval(typing);
     typing = null;
-    talking?.stop();
-    talking = null;
+    talking?.typed();
     cap.textContent = typed;
     readyCheck();
   }
@@ -266,7 +266,7 @@ export function renderCutscene(root, { first = true, name = "", onName = () => {
     typed = text;
     talking?.stop();
     talking = voice("rowan", text, { maxS: Math.min(4, calm() ? 1.6 : text.length * 0.022) });
-    if (calm()) { cap.textContent = text; talking = null; return; }
+    if (calm()) { cap.textContent = text; return; }
     let i = 0;
     cap.textContent = "";
     typing = setInterval(() => {
@@ -377,8 +377,13 @@ export function renderCutscene(root, { first = true, name = "", onName = () => {
       emerge();
       later(() => flipOver(my), calm() ? 600 : 1550);
     }
-    if (b.id === last.id) arrive(my);
-    else if (i > 0) sfx("cutscene-next");
+    // fetch what he says next, so it starts on the tap
+    for (const next of beats.slice(i + 1, i + 3)) preloadVoice("rowan", lineFor(next, playerName));
+    if (b.id === last.id) {
+      hush();
+      arrive(my);
+      later(() => { if (my === token) talking = voice("rowan", last.text); }, 900); // once the title hit has died down
+    } else if (i > 0) sfx("cutscene-next");
   }
   function arrive(my) {
     sfx("title-hit");
@@ -390,6 +395,7 @@ export function renderCutscene(root, { first = true, name = "", onName = () => {
     focusFirst(end);
   }
   function reset() {
+    hush();
     clearAll();
     clearInterval(typing);
     main.classList.remove("ended", "is-ready", ...BEAT_CLASSES);
@@ -450,8 +456,7 @@ export function renderCutscene(root, { first = true, name = "", onName = () => {
   }
   function skip() {
     if (main.classList.contains("ended")) return;
-    talking?.stop();
-    talking = null;
+    hush();
     takeName();
     clearAll();
     clearInterval(typing);
@@ -483,7 +488,7 @@ export function renderCutscene(root, { first = true, name = "", onName = () => {
 
   return function unmount() {
     token++;
-    talking?.stop();
+    hush();
     clearAll();
     clearInterval(typing);
     document.removeEventListener("keydown", onKey);

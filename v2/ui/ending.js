@@ -5,7 +5,7 @@ import { h, focusFirst, announce } from "./dom.js";
 import { blockText } from "./block-type.js";
 import { transferExercise } from "./transfer.js";
 import { stewDinner, SERVE } from "./stew-dinner.js";
-import { sfx, voice } from "../audio/index.js";
+import { sfx, voice, preloadVoice, voiceLength } from "../audio/index.js";
 
 const CAUGHT = "✓";
 const FOOLED = "✗";
@@ -70,6 +70,10 @@ async function copyText(text, clipboard) {
   try { await clipboard.writeText(text); return true; } catch { return false; }
 }
 
+// When the first rating bowl sounds, in s after Rowan starts: once his
+// recorded verdict is over (0 s: blips or no sound).
+export const bowlsAt = (length) => Math.max(1.4, length ? length + 0.25 : 0);
+
 export function renderEnding(root, { progress, map, levels, onBack, name = "friend", href = location.href, clipboard = navigator.clipboard }) {
   const played = entries(progress, map, levels);
   const caught = played.filter((e) => !wasFooled(e)).length;
@@ -115,15 +119,19 @@ export function renderEnding(root, { progress, map, levels, onBack, name = "frie
           copyBtn,
           status,
           fallback),
-        h("button", { class: "btn btn--crt", onclick: onBack }, "← Back to the garden"))));
+        h("button", { class: "btn btn--crt", onclick: onBack }, "← Back to the garden"),
+        h("p", { class: "ending__hint" }, "Rowan's voice: elevenlabs.io"))));
   focusFirst(root);
   // Sound: Rowan gives his verdict, then the rating bowls fill one by one.
   // He speaks once the meal is served (the reveal, ui/stew-dinner.js SERVE).
   const bowls = Number(garden.dataset.bowls) || 0;
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const wait = calm ? 0 : SERVE.line;
+  const line = garden.querySelector(".stew__say")?.textContent || "";
+  preloadVoice("rowan", line);
+  const bowlsFrom = wait + bowlsAt(voiceLength("rowan", line));
   let verdict = null;
-  const speak = setTimeout(() => { verdict = voice("rowan", garden.querySelector(".stew__say")?.textContent || ""); }, wait * 1000);
-  const heard = Array.from({ length: 5 }, (_, i) => sfx(i < bowls ? "bowl" : "bowl-empty", { delay: wait + 1.4 + i * 0.28, i }));
+  const speak = setTimeout(() => { verdict = voice("rowan", line); }, wait * 1000);
+  const heard = Array.from({ length: 5 }, (_, i) => sfx(i < bowls ? "bowl" : "bowl-empty", { delay: bowlsFrom + i * 0.28, i }));
   return () => { clearTimeout(speak); verdict?.stop(); heard.forEach((x) => x.stop()); };
 }

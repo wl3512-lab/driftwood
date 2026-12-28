@@ -5,6 +5,7 @@ import { soundToggle } from "./toggle.js";
 import { SFX } from "./sounds.js";
 import { TRACKS, STINGS } from "./music.js";
 import { VOICES } from "./voices.js";
+import { TAKES } from "./rowan/manifest.js";
 import { ACTION_SFX } from "./cues.js";
 import { renderSfx, renderSting, renderVoice, renderLoop, renderTrailerBed, renderTrailerDrifts, wav, RATE, TRAILER } from "./render.js";
 import { LEVELS } from "../levels/index.js";
@@ -103,7 +104,7 @@ function voiceSection() {
   };
   const rows = Object.keys(VOICES).map((id) => {
     const v = VOICES[id];
-    const input = el("input", { class: "say", type: "text", value: sample[id] || "Hello there.", "aria-label": `Line for ${v.name}` });
+    const input = el("input", { class: "say", type: "text", value: sample[id] || "Hello there.", "aria-label": `Line for ${v.name}`, list: id === "rowan" ? "rowan-lines" : null });
     return el("tr", {},
       el("td", { class: "name" }, v.name),
       el("td", { class: "desc" }, input),
@@ -112,7 +113,8 @@ function voiceSection() {
         btn("⬇", (e) => busy(e.currentTarget, async () => download(`voice-${id}`, await renderVoice(id, input.value))), { "aria-label": `Download ${v.name}'s voice as WAV` })),
       el("td", {}, note(`voice:${id}`)));
   });
-  return [el("h2", {}, "Voices"), el("p", { class: "lede" }, "Blip babble while a line shows. Mango: bright and fast. Luna: thin, haughty slides down. Ember: low triangle, slow and swung. Biscuit: bouncy, big leaps, a long diva note. Bugs: soft and slow. Rowan: low and calm."),
+  return [el("h2", {}, "Voices"), el("p", { class: "lede" }, "Blip babble while a line shows. Mango: bright and fast. Luna: thin, haughty slides down. Ember: low triangle, slow and swung. Biscuit: bouncy, big leaps, a long diva note. Bugs: soft and slow. Rowan: his recorded lines (pick one from the list in his field); any other words get his low, calm blips, and so does ⬇."),
+    el("datalist", { id: "rowan-lines" }, Object.keys(TAKES).filter((t) => !TAKES[t].part).map((t) => el("option", { value: t.replace("{name}", "friend") }))),
     el("table", {}, el("tbody", {}, rows))];
 }
 

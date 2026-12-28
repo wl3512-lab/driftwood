@@ -3,7 +3,10 @@
 //   music(track | null)  the looping track for this screen (music.js); null fades out
 //   setTension(0..1)     the drift layer over the current track
 //   sting(name)          a one-shot on the music bus ("caught", "fooled")
-//   voice(id, text)      a pet's (or Rowan's) blip babble; the music ducks under it
+//   voice(id, text)      a pet's blip babble, or Rowan's recorded line (rowan.js;
+//                        blips if it has none); the music ducks under it
+//   preloadVoice(id, text)  fetch a recorded line that is coming up
+//   voiceLength(id, text)   s the recorded line will last (0: none, or no sound)
 //   setMuted(bool) / isMuted() / onMuteChange(fn)
 // Each returns quietly when there's no sound to make (muted, no Web Audio,
 // Node tests). The AudioContext starts on the first user gesture only
@@ -16,12 +19,15 @@
 import { SFX } from "./sounds.js";
 import { trackEvents, playEvent, STINGS } from "./music.js";
 import { speak, babble, VOICES } from "./voices.js";
+import { recordingFor, recordedLength } from "./rowan.js";
 
 export const MUTE_KEY = "dw_audio_muted";
 const SFX_GAIN = 0.8;
 // Music sits about 18 dB under the effects (0.55 × 10^(-18/20) ≈ 0.07).
 const MUSIC_GAIN = SFX_GAIN * 10 ** (-18 / 20);
 const VOICE_GAIN = 0.5;
+const TAKE_GAIN = 1.4; // recordings, over VOICE_GAIN: as loud as the effects, about 3 dB over his blips
+const TAKE_WAIT_MS = 700; // a take that isn't ready by then gives way to blips
 const DUCK = 0.35; // music level while someone talks
 const LOOKAHEAD = 0.3; // s of music scheduled ahead
 const TICK_MS = 60;
@@ -115,6 +121,8 @@ export function setMuted(on) {
   try { store()?.setItem(MUTE_KEY, muted ? "1" : "0"); } catch { /* private mode: this session only */ }
   log("mute", muted ? "on" : "off");
   if (muted) {
+    talking?.stop(0); // for good: unmuting doesn't pick a line up halfway
+    talking = null;
     stopPlayer(0.05);
     if (ctx) ctx.suspend().catch(() => {});
   } else {
@@ -126,7 +134,7 @@ export function setMuted(on) {
 export const toggleMuted = () => setMuted(!muted);
 
 // ---- effects ----
-const NOOP = { stop() {} };
+const NOOP = { stop() {}, typed() {} };
 function handle(out, until) {
   return {
     stop(fade = 0.04) {
@@ -166,32 +174,124 @@ export function sting(name, { delay = 0 } = {}) {
 }
 
 // ---- voices ----
+// Each handle has stop(), and typed(): the caption has finished typing. Blips
+// stop there; a recording is longer than the typing, so it talks on.
 let talking = null;
+function duckTo(level, at, ramp) {
+  const d = bus.duck.gain;
+  d.cancelScheduledValues(at);
+  d.setValueAtTime(d.value, at);
+  d.linearRampToValueAtTime(level, at + ramp);
+}
 export function voice(id, text, { maxS } = {}) {
   log("voice", id, { chars: String(text || "").length });
   if (!VOICES[id] || !text || muted || !ensure()) return NOOP;
   talking?.stop(0.03);
+  const take = id === "rowan" ? recordingFor(text) : null;
+  talking = take ? playTake(take, () => blips(id, text, maxS)) : blips(id, text, maxS);
+  return talking;
+}
+function blips(id, text, maxS) {
   const out = ctx.createGain();
   out.connect(bus.voice);
   const t = ctx.currentTime + 0.02;
   const end = speak(ctx, out, id, text, t, { maxS });
-  // duck the music under the line
-  const d = bus.duck.gain;
-  d.cancelScheduledValues(t);
-  d.setValueAtTime(d.value, t);
-  d.linearRampToValueAtTime(DUCK, t + 0.08);
-  d.setValueAtTime(DUCK, end);
-  d.linearRampToValueAtTime(1, end + 0.35);
+  duckTo(DUCK, t, 0.08);
+  bus.duck.gain.setValueAtTime(DUCK, end);
+  bus.duck.gain.linearRampToValueAtTime(1, end + 0.35);
   const h = handle(out, end);
-  const stop = h.stop;
+  const quiet = h.stop;
+  let stopped = false;
   h.stop = (fade) => {
-    stop(fade);
-    if (!ctx) return;
-    const n = ctx.currentTime;
-    d.cancelScheduledValues(n); d.setValueAtTime(d.value, n); d.linearRampToValueAtTime(1, n + 0.3);
+    if (stopped) return;
+    stopped = true;
+    quiet(fade);
+    if (ctx) duckTo(1, ctx.currentTime, 0.3);
   };
-  talking = h;
+  h.typed = () => h.stop();
   return h;
+}
+
+// ---- Rowan's recordings ----
+const loaded = new Map(); // file → promise of its bytes; a failed one is dropped, to try again
+function fetchTake(file) {
+  if (!loaded.has(file)) {
+    const bytes = fetch(new URL(`./rowan/${file}`, import.meta.url).href)
+      .then((res) => { if (!res.ok) throw new Error(`${file}: ${res.status}`); return res.arrayBuffer(); });
+    bytes.catch(() => loaded.delete(file));
+    loaded.set(file, bytes);
+  }
+  return loaded.get(file);
+}
+export function preloadVoice(id, text) {
+  if (id !== "rowan" || muted || silent()) return;
+  for (const p of recordingFor(text) || []) fetchTake(p.file).catch(() => { /* voice() tries again */ });
+}
+export const voiceLength = (id, text) => (id !== "rowan" || muted || silent() ? 0 : recordedLength(text));
+
+// Plays the parts one after another. `state` settles once: a take that is
+// stopped, or late, can never start afterwards.
+function playTake(parts, fallback) {
+  const names = parts.map((p) => p.file).join(" ");
+  let state = "loading"; // → playing → ended | stopped, or → blips
+  let typed = false;
+  let instead = null; // the blips' handle, when the take didn't make it
+  let out = null;
+  let sources = [];
+  const giveUp = (why) => {
+    if (state !== "loading") return;
+    state = "blips";
+    clearTimeout(timer);
+    log("take", "fallback", { file: names, why });
+    if (!typed) instead = fallback();
+  };
+  const timer = setTimeout(() => giveUp("slow"), TAKE_WAIT_MS);
+  // decodeAudioData empties the buffer it is given, so it gets a copy
+  Promise.all(parts.map((p) => fetchTake(p.file).then((b) => ctx.decodeAudioData(b.slice(0))))).then((buffers) => {
+    if (state !== "loading") return;
+    state = "playing";
+    clearTimeout(timer);
+    out = ctx.createGain();
+    out.gain.value = TAKE_GAIN;
+    out.connect(bus.voice);
+    const start = ctx.currentTime + 0.02;
+    let t = start;
+    sources = buffers.map((buffer, i) => {
+      const s = ctx.createBufferSource();
+      s.buffer = buffer;
+      s.connect(out);
+      s.start(t);
+      t += buffer.duration + parts[i].gap;
+      return s;
+    });
+    sources.at(-1).onended = () => {
+      if (state !== "playing") return;
+      state = "ended";
+      log("take", "end", { file: names });
+      out.disconnect();
+    };
+    duckTo(DUCK, start, 0.08);
+    bus.duck.gain.setValueAtTime(DUCK, t);
+    bus.duck.gain.linearRampToValueAtTime(1, t + 0.35);
+    log("take", "play", { file: names, s: +(t - start).toFixed(2) });
+  }).catch((err) => giveUp(String(err?.message || err)));
+  return {
+    typed() { typed = true; instead?.typed(); },
+    stop(fade = 0.04) {
+      if (instead) { instead.stop(fade); return; }
+      if (state !== "loading" && state !== "playing") return;
+      const was = state;
+      state = "stopped";
+      clearTimeout(timer);
+      log("take", "stop", { file: names, was });
+      if (was === "loading") return;
+      const n = ctx.currentTime;
+      out.gain.setValueAtTime(TAKE_GAIN, n);
+      out.gain.linearRampToValueAtTime(0, n + fade);
+      for (const s of sources) { try { s.stop(n + fade + 0.01); } catch { /* already over */ } }
+      duckTo(1, n, 0.3);
+    },
+  };
 }
 export { babble };
 

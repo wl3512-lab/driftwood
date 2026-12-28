@@ -82,6 +82,7 @@ docs/superpowers/specs/  Design specs for the redesign and each level
 - Vanilla JavaScript ES modules. No framework, no bundler, no server, no keys.
 - A pure reducer runs each level, so the whole game logic is unit-tested.
 - The helpers' lines are written by hand. When online, the game can ask the NYU ITP/IMA proxy (gpt-4o-mini) to reword a line in the helper's voice. A thinking bubble shows while it waits, and the written line is used if the reply fails a check or takes too long.
+- Rowan's lines are recordings (ElevenLabs), shipped as small mp3s in `v2/audio/rowan/`. After editing one of his lines, run `node scripts/record-rowan.mjs` to see what needs recording and add `--record` to record it; until then that line uses his old blips.
 - Progress lives in your browser's localStorage. Nothing about you is sent anywhere.
 
 ## The first version

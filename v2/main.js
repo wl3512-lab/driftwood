@@ -11,7 +11,7 @@ import { resolveLevel, randomPicks, everyVersion } from "./engine/variants.js";
 import { mountRotate } from "./ui/rotate.js";
 import { renderReveal } from "./ui/reveal.js";
 import { renderEnding } from "./ui/ending.js";
-import { renderCutscene } from "./ui/cutscene.js";
+import { renderCutscene, BEATS } from "./ui/cutscene.js";
 import { mountHandoff } from "./ui/handoff.js";
 import { HANDOFFS } from "./levels/wizard.js";
 import { earlierPlots } from "./ui/finished-garden.js";
@@ -22,7 +22,7 @@ import "./ui/almanac-view.js";
 import "./ui/magnifier-view.js";
 import "./ui/log-view.js";
 // Sound: a small WebAudio synth (audio/); each screen names its music here.
-import { initAudio, music } from "./audio/index.js";
+import { initAudio, music, preloadVoice } from "./audio/index.js";
 import { LEVEL_TRACK } from "./audio/music.js";
 
 const root = document.getElementById("app");
@@ -49,9 +49,13 @@ const leaving = (show) => (...args) => {
   return show(...args);
 };
 
+// Rowan's first words on the next screen, fetched while this one is up (never at startup).
+const soonSays = (text) => { if (text) setTimeout(() => preloadVoice("rowan", text), 1200); };
+const nextHandoff = () => { const hand = HANDOFFS[MAP.find((m) => needsHandoff(progress, m.id))?.id]; return hand?.note ? null : hand?.line; };
+
 const go = {
   // A returning player chooses: Continue (to the map) or New game (erase, then the cutscene, name first).
-  splash: () => { music("title"); unmount = renderSplash(root, {
+  splash: () => { music("title"); if (!progress.name) soonSays(BEATS[0].text); unmount = renderSplash(root, {
     saved: progress.name ? { name: progress.name, done: Object.keys(progress.levels).length, total: MAP.length } : null,
     onBegin: () => (progress.name ? go.map() : go.cutscene(true)),
     onNew: () => { progress = startOver(storage); go.cutscene(true); },
@@ -60,6 +64,7 @@ const go = {
   // otherwise a rewatch from the map, which skips the name.
   cutscene: (first = false) => {
     music("cutscene");
+    if (first) soonSays(nextHandoff());
     unmount = renderCutscene(root, {
       first,
       name: first ? "" : progress.name || "friend",
@@ -69,7 +74,7 @@ const go = {
       onBack: () => go.map(),
     });
   },
-  map: () => { music("title"); unmount = renderMap(root, { progress, map: MAP, levels: LEVELS, onPlay: go.level, onGuide: go.guide, onIntro: () => go.cutscene(false),
+  map: () => { music("title"); soonSays(nextHandoff()); unmount = renderMap(root, { progress, map: MAP, levels: LEVELS, onPlay: go.level, onGuide: go.guide, onIntro: () => go.cutscene(false),
     onEnding: finished() ? go.ending : null }); },
   guide: () => { music("title"); unmount = renderGuide(root, { progress, map: MAP, levels: LEVELS, onBack: go.map }); },
   level: (id) => {
